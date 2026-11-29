@@ -46,7 +46,7 @@ class Geometry(unittest.TestCase):
         self.assertAlmostEqual(north, 0.0)
 
     def test_fault_plane_reproduces_the_pisco_2007_table(self):
-        # data/guia_laboratorio_3.pdf, Table I: subfault 1 and the subfaults that follow it down
+        # data/lab_guide_3.pdf, Table I: subfault 1 and the subfaults that follow it down
         # dip (2) and along strike (3). Squares of 45 km, strike 325, dip 18.
         plane = fault_plane(
             -76.300,

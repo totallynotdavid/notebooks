@@ -82,7 +82,7 @@ class ReadGrid(unittest.TestCase):
 
 class StudyArea(unittest.TestCase):
     def setUp(self):
-        self.grid = read_grid(PACKAGE / "data" / "estudio.npz")
+        self.grid = read_grid(PACKAGE / "data" / "study_grid.npz")
 
     def elevation_at(self, lon, lat):
         i = np.abs(self.grid.lon - lon).argmin()

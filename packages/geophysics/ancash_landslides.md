@@ -6,109 +6,111 @@ from pathlib import Path
 
 import numpy as np
 import shapely
-from quire import md
+from quire import md, table
 from quire import plot as P
-from quire import table as tabla
 
-DATOS = Path(__file__).resolve().parent / "data" / "ancash"
+DATA = Path(__file__).resolve().parent / "data" / "ancash"
 
 
-def envolver(texto, ancho=34):
-    """Parte una etiqueta larga en líneas; Plot dibuja cada línea del eje."""
-    return textwrap.fill(texto, ancho)
+def wrap(text, width=34):
+    """Split a long label into lines; Plot draws each line of the axis."""
+    return textwrap.fill(text, width)
 ```
 
-# Movimientos en masa en Áncash
+# Mass movements in Áncash
 
-Este artículo usa el inventario nacional de peligros geológicos de INGEMMET para
-responder tres preguntas sobre Áncash:
+This article uses the national inventory of geological hazards kept by INGEMMET,
+Peru's geological survey, to answer three questions about the Áncash region:
 
-- qué movimientos en masa se han registrado y con qué frecuencia,
-- qué provincias concentran más registros,
-- qué factores condicionan los huaicos, es decir, los flujos de detritos y de
-  lodo.
+- which mass movements have been recorded, and how often;
+- which provinces hold the most records;
+- which factors condition debris flows, the debris and mud flows known in Peru
+  as _huaicos_.
 
-## Fuente de datos
+## The data
 
-Los datos son la capa `SERV_PELIGROS_GEOLOGICOS/MapServer/0` de GeoCatMin
-(INGEMMET), filtrada con `NM_DPTO='Ancash'`. Una copia está guardada junto al
-artículo y `data/ancash/NOTA.md` la describe. Para descargar los datos actuales:
+The data are the layer `SERV_PELIGROS_GEOLOGICOS/MapServer/0` of GeoCatMin
+(INGEMMET), filtered with `NM_DPTO='Ancash'`. A copy is stored next to the
+article and `data/ancash/NOTE.md` describes it. To download the current data:
 
 ```sh
-uv run --package geophysics python -m ingemmet_peligros.inventario
+uv run --package geophysics python -m ingemmet_hazards.inventory
 ```
 
 ```python
-inventario = json.loads((DATOS / "peligros_ancash.geojson").read_text())
-dominios = json.loads((DATOS / "dominios.json").read_text())
-registros = [f["properties"] for f in inventario["features"]]
-lon, lat = np.array([f["geometry"]["coordinates"] for f in inventario["features"]]).T
+inventory = json.loads((DATA / "ancash_hazards.geojson").read_text())
+domains = json.loads((DATA / "domains.json").read_text())
+english = json.loads((DATA / "english_names.json").read_text())
+records = [f["properties"] for f in inventory["features"]]
+lon, lat = np.array([f["geometry"]["coordinates"] for f in inventory["features"]]).T
 
 
-def decodificar(codigo, campo):
-    return dominios[campo].get(codigo, f"{codigo} (sin descripción en el dominio)")
+def decode(code, field):
+    if code in english.get(field, {}):
+        return english[field][code]
+    return domains[field].get(code, f"{code} (not in the domain)")
 
 
-# Solo los códigos 1504 y 1505 representan huaicos. El aluvión y las
-# avalanchas tienen otros códigos y no se cuentan.
-HUAICO = {"1000|1500|1504", "1000|1500|1505"}
+# Only codes 1504 and 1505 are debris and mud flows. Outburst floods and
+# avalanches have other codes and are not counted.
+DEBRIS_FLOW = {"1000|1500|1504", "1000|1500|1505"}
 
-tipo = [decodificar(r["TIP_PELIGRO"], "TIP_PELIGRO") for r in registros]
-subtipo = [
-    decodificar(r["NOM_PELIGRO"], "NOM_PELIGRO") if r["NOM_PELIGRO"] else "Sin subtipo"
-    for r in registros
+kind = [decode(r["TIP_PELIGRO"], "TIP_PELIGRO") for r in records]
+subtype = [
+    decode(r["NOM_PELIGRO"], "NOM_PELIGRO") if r["NOM_PELIGRO"] else "No subtype"
+    for r in records
 ]
-provincia = [r["NM_PROV"] for r in registros]
-huaico = np.array([r["NOM_PELIGRO"] in HUAICO for r in registros])
+province = [r["NM_PROV"] for r in records]
+debris_flow = np.array([r["NOM_PELIGRO"] in DEBRIS_FLOW for r in records])
 ```
 
 ```python hidden
 md(
     f"""
-    Son {len(registros)} registros, todos puntos en WGS84 con
-    {len(registros[0])} atributos. Los atributos codificados (`TIP_PELIGRO`,
-    `NOM_PELIGRO`, `FACT_SITIO`, `FACT_GEOGR`, `FACT_ANTRO`) se traducen con
-    los dominios de la capa. Un código que la capa usa pero que su dominio no
-    define se muestra tal cual, marcado como *sin descripción en el dominio*,
-    porque no hay base para inventarle un nombre.
+    There are {len(records)} records, all points in WGS84 with
+    {len(records[0])} attributes. The coded attributes (`TIP_PELIGRO`,
+    `NOM_PELIGRO`, `FACT_SITIO`, `FACT_GEOGR`, `FACT_ANTRO`) are decoded with
+    the layer's domains, which name each code in Spanish.
+    `data/ancash/english_names.json` gives the English name of each code. A
+    code the layer uses but its domain does not define is shown as it is,
+    marked *not in the domain*, because there is no basis to invent a name for
+    it.
     """
 )
 ```
 
-## Tipos de movimiento en masa
+## Types of mass movement
 
 ```python hidden
-codigos = Counter(r["COD_PELIGRO"] for r in registros)
-reparto = ", ".join(f"`{c}` en {n}" for c, n in codigos.most_common())
+codes = Counter(r["COD_PELIGRO"] for r in records)
+split = ", ".join(f"`{c}` in {n}" for c, n in codes.most_common())
 md(
     f"""
-    {"`COD_PELIGRO` vale `1000` (movimientos en masa) en todos los registros." if set(codigos) == {"1000"} else f"`COD_PELIGRO` vale {reparto} registros."}
-    `TIP_PELIGRO` separa los tipos y `NOM_PELIGRO` los subtipos. Los nombres se
-    copian tal cual del dominio, que escribe algunos sin tilde, como *Caida* y
-    *Reptacion*.
+    {"`COD_PELIGRO` is `1000` (mass movements) in every record." if set(codes) == {"1000"} else f"`COD_PELIGRO` is {split} records."}
+    `TIP_PELIGRO` separates the types and `NOM_PELIGRO` the subtypes.
     """
 )
 ```
 
 ```python hidden
-por_tipo = Counter(tipo).most_common()
-tabla(
-    ["tipo", "registros", "porcentaje"],
-    [[t, n, f"{n / len(tipo):.1%}"] for t, n in por_tipo],
+by_kind = Counter(kind).most_common()
+table(
+    ["type", "records", "share"],
+    [[t, n, f"{n / len(kind):.1%}"] for t, n in by_kind],
 )
 ```
 
 ```python hidden
-por_subtipo = Counter(subtipo).most_common()
-primeros = por_subtipo[:12]
+by_subtype = Counter(subtype).most_common()
+top = by_subtype[:12]
 P.figure(
     P.barX(
-        x=[n for _, n in primeros],
-        y=[envolver(s) for s, _ in primeros],
+        x=[n for _, n in top],
+        y=[wrap(s) for s, _ in top],
         sort={"y": "-x"},
     ),
-    title="Los 12 subtipos más registrados",
-    x={"label": "registros", "grid": True},
+    title="The 12 most recorded subtypes",
+    x={"label": "records", "grid": True},
     y={"label": None},
     marginLeft=230,
     height=420,
@@ -116,130 +118,130 @@ P.figure(
 ```
 
 ```python hidden
-sin_dominio = sum(n for s, n in por_subtipo if "sin descripción" in s)
-sin_subtipo = dict(por_subtipo)["Sin subtipo"]
-mayor = next(
-    s for s, _ in por_subtipo if "sin descripción" not in s and s != "Sin subtipo"
+undefined = sum(n for s, n in by_subtype if "not in the domain" in s)
+no_subtype = dict(by_subtype)["No subtype"]
+largest = next(
+    s for s, _ in by_subtype if "not in the domain" not in s and s != "No subtype"
 )
 md(
     f"""
-    El subtipo con nombre más registrado es *{mayor.lower()}*. {sin_dominio}
-    registros llevan un código de subtipo que el dominio de la capa no define,
-    y {sin_subtipo} no tienen subtipo.
+    The most recorded named subtype is *{largest.lower()}*. {undefined}
+    records carry a subtype code the layer's domain does not define, and
+    {no_subtype} have no subtype.
     """
 )
 ```
 
-## Provincias más afectadas
+## The most affected provinces
 
-El conteo usa la provincia que figura en cada registro (`NM_PROV`). Los
-polígonos provinciales simplificados solo se usan para dibujar el mapa.
+The count uses the province named in each record (`NM_PROV`). The simplified
+province polygons are used only to draw the map.
 
 ```python
-por_provincia = Counter(provincia).most_common()
-huaicos_en = Counter(p for p, h in zip(provincia, huaico, strict=True) if h)
-principal = {
-    p: Counter(t for q, t in zip(provincia, tipo, strict=True) if q == p).most_common(
-        1
-    )[0][0]
-    for p, _ in por_provincia
+by_province = Counter(province).most_common()
+debris_flows_in = Counter(p for p, d in zip(province, debris_flow, strict=True) if d)
+main_kind = {
+    p: Counter(t for q, t in zip(province, kind, strict=True) if q == p).most_common(1)[
+        0
+    ][0]
+    for p, _ in by_province
 }
 ```
 
 ```python hidden
-tabla(
-    ["provincia", "registros", "huaicos", "% huaicos", "tipo principal"],
+table(
+    ["province", "records", "debris flows", "% debris flows", "main type"],
     [
-        [p, n, huaicos_en[p], f"{huaicos_en[p] / n:.0%}", principal[p]]
-        for p, n in por_provincia
+        [p, n, debris_flows_in[p], f"{debris_flows_in[p] / n:.0%}", main_kind[p]]
+        for p, n in by_province
     ],
 )
 ```
 
 ```python hidden
-nombres = [p for p, _ in por_provincia]
+names = [p for p, _ in by_province]
 P.figure(
     P.barX(
-        x=[huaicos_en[p] for p in nombres]
-        + [n - huaicos_en[p] for p, n in por_provincia],
-        y=nombres * 2,
-        fill=["Huaicos"] * len(nombres) + ["Otros movimientos"] * len(nombres),
+        x=[debris_flows_in[p] for p in names]
+        + [n - debris_flows_in[p] for p, n in by_province],
+        y=names * 2,
+        fill=["Debris flows"] * len(names) + ["Other movements"] * len(names),
     ),
-    title="Registros por provincia",
-    x={"label": "registros", "grid": True},
-    y={"label": None, "domain": nombres},
+    title="Records per province",
+    x={"label": "records", "grid": True},
+    y={"label": None, "domain": names},
     color={"legend": True},
     marginLeft=170,
     height=480,
 )
 ```
 
-## Mapa sobre las provincias
+## Map of the provinces
 
 ```python
-peru = json.loads((DATOS / "peru_provincial_simple.geojson").read_text())
-contados = {p.upper(): n for p, n in por_provincia}
-provincias = [
-    f for f in peru["features"] if f["properties"]["NOMBPROV"].upper() in contados
+peru = json.loads((DATA / "peru_provincial_simple.geojson").read_text())
+counted = {p.upper(): n for p, n in by_province}
+provinces = [
+    f for f in peru["features"] if f["properties"]["NOMBPROV"].upper() in counted
 ]
-formas = [shapely.geometry.shape(f["geometry"]) for f in provincias]
-# Los polígonos simplificados requieren un margen de 0.1° para incluir
-# puntos que caen justo fuera de sus límites.
-area = shapely.union_all(formas).buffer(0.1)
-dentro = shapely.contains_xy(area, lon, lat)
+shapes = [shapely.geometry.shape(f["geometry"]) for f in provinces]
+# The simplified polygons need a 0.1° margin to take in points that fall just
+# outside their borders.
+region = shapely.union_all(shapes).buffer(0.1)
+inside = shapely.contains_xy(region, lon, lat)
 ```
 
 ```python hidden
-etiquetas = [forma.representative_point() for forma in formas]
-nombre_de = {p.upper(): p for p, _ in por_provincia}
-nombres_mapa = [nombre_de[f["properties"]["NOMBPROV"].upper()] for f in provincias]
-bordes = shapely.union_all(formas).bounds
-mas = max(contados.values())
+labels = [shape.representative_point() for shape in shapes]
+name_of = {p.upper(): p for p, _ in by_province}
+map_names = [name_of[f["properties"]["NOMBPROV"].upper()] for f in provinces]
+bounds = shapely.union_all(shapes).bounds
+most = max(counted.values())
 
 
-def gris(n):
-    """Gris más oscuro cuantos más registros tiene la provincia."""
-    nivel = round(240 - 110 * n / mas)
-    return f"#{nivel:02x}{nivel:02x}{nivel:02x}"
+def grey(n):
+    """A darker grey the more records the province has."""
+    level = round(240 - 110 * n / most)
+    return f"#{level:02x}{level:02x}{level:02x}"
 
 
-# Colores literales: el relleno de las provincias y los puntos comparten la
-# escala de color de Plot, que no mezcla números con categorías.
-grupo = np.where(huaico, "#d62728", "#1f77b4")
-# Los otros movimientos van primero para que los huaicos queden encima.
-orden = np.argsort(huaico[dentro], kind="stable")
+# Literal colours: the province fill and the points share Plot's colour scale,
+# which does not mix numbers with categories.
+group = np.where(debris_flow, "#d62728", "#1f77b4")
+# Other movements go first so the debris flows are drawn on top.
+order = np.argsort(debris_flow[inside], kind="stable")
 P.figure(
     P.geo(
-        [f["geometry"] for f in provincias],
-        fill=[gris(contados[f["properties"]["NOMBPROV"].upper()]) for f in provincias],
+        [f["geometry"] for f in provinces],
+        fill=[grey(counted[f["properties"]["NOMBPROV"].upper()]) for f in provinces],
         stroke="#888",
         strokeWidth=0.6,
-        title=nombres_mapa,
+        title=map_names,
     ),
     P.dot(
-        x=lon[dentro][orden],
-        y=lat[dentro][orden],
-        stroke=grupo[dentro][orden],
+        x=lon[inside][order],
+        y=lat[inside][order],
+        stroke=group[inside][order],
         r=1.8,
         strokeOpacity=0.8,
         tip=False,
     ),
     P.text(
-        x=[p.x for p in etiquetas],
-        y=[p.y for p in etiquetas],
-        text=[f"{p}\n{contados[p.upper()]}" for p in nombres_mapa],
+        x=[p.x for p in labels],
+        y=[p.y for p in labels],
+        text=[f"{p}\n{counted[p.upper()]}" for p in map_names],
         fontSize=9,
         fill="#222",
         stroke="white",
         strokeWidth=3,
         paintOrder="stroke",
     ),
-    title="Registros por provincia y ubicación de cada punto",
+    title="Records per province and the location of each point",
     projection={
         "type": "mercator",
         "domain": {
             "type": "MultiPoint",
-            "coordinates": [list(esquina) for esquina in np.reshape(bordes, (2, 2))],
+            "coordinates": [list(corner) for corner in np.reshape(bounds, (2, 2))],
         },
     },
     color={"type": "identity"},
@@ -247,189 +249,184 @@ P.figure(
 )
 ```
 
-Los puntos rojos son huaicos y los azules, los demás movimientos. El gris de
-cada provincia crece con su número de registros.
+Red points are debris flows and blue points are the other movements. A
+province's grey darkens with its number of records.
 
 ```python hidden
-fuera = [
+outside = [
     f"{r['COD_INV']} ({r['NM_PROV']})"
-    for r, d in zip(registros, dentro, strict=True)
+    for r, d in zip(records, inside, strict=True)
     if not d
 ]
 md(
     f"""
-    {len(fuera)} registro(s) tienen coordenadas fuera de Áncash y no se
-    dibujan: {", ".join(fuera)}. Su provincia sí cuenta en las tablas.
+    {len(outside)} record(s) have coordinates outside Áncash and are not
+    drawn: {", ".join(outside)}. Their province still counts in the tables.
     """
 )
 ```
 
-## Qué condiciona los huaicos
+## What conditions debris flows
 
-Cada registro puede citar varios factores. Los gráficos muestran qué porcentaje
-de los huaicos cita cada factor, junto al porcentaje de los demás movimientos en
-masa, para ver cuáles distinguen a los huaicos.
+Each record can cite several factors. The charts show the share of debris flows
+that cite each factor, next to the share of the other mass movements, to see
+which factors set debris flows apart.
 
-- `FACT_SITIO`: condiciones del terreno (roca, suelo, pendiente).
-- `FACT_GEOGR`: entorno geográfico, que incluye las lluvias, el deshielo y la
-  sismicidad.
-- `FACT_ANTRO`: intervención humana.
+- `FACT_SITIO`: ground conditions (rock, soil, slope).
+- `FACT_GEOGR`: the geographic setting, which includes rainfall, glacier melt
+  and seismicity.
+- `FACT_ANTRO`: human intervention.
 
 ```python
-def citados(campo, registro):
-    """Los factores distintos que cita un registro, ya traducidos."""
-    codigos = {c.strip() for c in (registro[campo] or "").split(",") if c.strip()}
-    return {decodificar(c, campo) for c in codigos}
+def cited(field, record):
+    """The distinct factors a record cites, decoded."""
+    codes = {c.strip() for c in (record[field] or "").split(",") if c.strip()}
+    return {decode(c, field) for c in codes}
 
 
-def porcentajes(campo):
-    """Porcentaje de huaicos y de otros movimientos que cita cada factor."""
-    grupos = {"Huaicos": huaico, "Otros movimientos": ~huaico}
-    resultado = {}
-    for nombre, mascara in grupos.items():
-        cuenta = Counter(
-            f
-            for r, m in zip(registros, mascara, strict=True)
-            if m
-            for f in citados(campo, r)
+def shares(field):
+    """Percentage of debris flows and of other movements that cite each factor."""
+    groups = {"Debris flows": debris_flow, "Other movements": ~debris_flow}
+    result = {}
+    for name, mask in groups.items():
+        count = Counter(
+            f for r, m in zip(records, mask, strict=True) if m for f in cited(field, r)
         )
-        resultado[nombre] = {f: 100 * n / mascara.sum() for f, n in cuenta.items()}
-    factores = sorted(
-        set(resultado["Huaicos"]) | set(resultado["Otros movimientos"]),
-        key=lambda f: -resultado["Huaicos"].get(f, 0),
+        result[name] = {f: 100 * n / mask.sum() for f, n in count.items()}
+    factors = sorted(
+        set(result["Debris flows"]) | set(result["Other movements"]),
+        key=lambda f: -result["Debris flows"].get(f, 0),
     )
-    return {f: {g: resultado[g].get(f, 0.0) for g in grupos} for f in factores}
+    return {f: {g: result[g].get(f, 0.0) for g in groups} for f in factors}
 
 
-sitio = porcentajes("FACT_SITIO")
-geografia = porcentajes("FACT_GEOGR")
-antropico = porcentajes("FACT_ANTRO")
+site = shares("FACT_SITIO")
+setting = shares("FACT_GEOGR")
+human = shares("FACT_ANTRO")
 ```
 
 ```python hidden
-def grafico_factores(tabla, titulo):
-    factores = list(tabla)
-    etiquetas = [envolver(f, 40) for f in factores]
-    grupos = ["Huaicos", "Otros movimientos"]
-    x = [tabla[f][g] for g in grupos for f in factores]
-    y = etiquetas * 2
+def factor_chart(values, title):
+    factors = list(values)
+    labels = [wrap(f, 40) for f in factors]
+    groups = ["Debris flows", "Other movements"]
+    x = [values[f][g] for g in groups for f in factors]
+    y = labels * 2
     return P.figure(
         P.ruleY(
-            y=etiquetas,
-            x1=[tabla[f]["Huaicos"] for f in factores],
-            x2=[tabla[f]["Otros movimientos"] for f in factores],
+            y=labels,
+            x1=[values[f]["Debris flows"] for f in factors],
+            x2=[values[f]["Other movements"] for f in factors],
             stroke="#999",
         ),
         P.dot(
             x=x,
             y=y,
-            fill=[g for g in grupos for _ in factores],
+            fill=[g for g in groups for _ in factors],
             r=4,
         ),
-        title=titulo,
+        title=title,
         x={
-            "label": "% de los registros del grupo que citan el factor",
+            "label": "% of the group's records that cite the factor",
             "grid": True,
             "domain": [0, 100],
         },
-        y={"label": None, "domain": etiquetas},
+        y={"label": None, "domain": labels},
         color={"legend": True},
         marginLeft=270,
-        height=40 * len(factores) + 70,
+        height=40 * len(factors) + 70,
         digits=3,
     )
 
 
 P.grid(
-    grafico_factores(sitio, "Factores del sitio (FACT_SITIO)"),
-    grafico_factores(geografia, "Entorno geográfico y desencadenantes (FACT_GEOGR)"),
+    factor_chart(site, "Site factors (FACT_SITIO)"),
+    factor_chart(setting, "Geographic setting and triggers (FACT_GEOGR)"),
 )
 ```
 
 ```python hidden
-con_antro = sum(1 for r in registros if (r["FACT_ANTRO"] or "").strip())
+with_human = sum(1 for r in records if (r["FACT_ANTRO"] or "").strip())
 md(
     f"""
-    Solo {con_antro} de los {len(registros)} registros citan algún factor
-    antrópico, así que basta una tabla:
+    Only {with_human} of the {len(records)} records cite a human factor, so a
+    table is enough:
     """
 )
 ```
 
 ```python hidden
-tabla(
-    ["factor antrópico (FACT_ANTRO)", "% de huaicos", "% de otros movimientos"],
+table(
+    ["human factor (FACT_ANTRO)", "% of debris flows", "% of other movements"],
     [
-        [f, f"{v['Huaicos']:.1f}", f"{v['Otros movimientos']:.1f}"]
-        for f, v in antropico.items()
+        [f, f"{v['Debris flows']:.1f}", f"{v['Other movements']:.1f}"]
+        for f, v in human.items()
     ],
 )
 ```
 
 ```python hidden
-n_huaicos = int(huaico.sum())
-sin_antro = sum(
-    1 for r, h in zip(registros, huaico, strict=True) if h and not r["FACT_ANTRO"]
+n_debris_flows = int(debris_flow.sum())
+no_human = sum(
+    1 for r, d in zip(records, debris_flow, strict=True) if d and not r["FACT_ANTRO"]
 )
 
 
-def mayor_brecha(tabla):
-    brechas = {
-        f: v["Huaicos"] - v["Otros movimientos"]
-        for f, v in tabla.items()
-        if "sin descripción" not in f
+def widest_gap(values):
+    gaps = {
+        f: v["Debris flows"] - v["Other movements"]
+        for f, v in values.items()
+        if "not in the domain" not in f
     }
-    factor = max(brechas, key=brechas.get)
-    return factor, brechas[factor]
+    factor = max(gaps, key=gaps.get)
+    return factor, gaps[factor]
 
 
-factor_sitio, brecha_sitio = mayor_brecha(sitio)
-factor_geografia, brecha_geografia = mayor_brecha(geografia)
-tres = ", ".join(f"*{f.lower()}*" for f in list(sitio)[:3])
-lluvia = {
-    f: geografia.get(f, {"Huaicos": 0.0})["Huaicos"]
-    for f in ["Lluvias intensas", "Lluvias prolongadas"]
+site_factor, site_gap = widest_gap(site)
+setting_factor, setting_gap = widest_gap(setting)
+first_three = ", ".join(f"*{f.lower()}*" for f in list(site)[:3])
+rainfall = {
+    f: setting.get(f, {"Debris flows": 0.0})["Debris flows"]
+    for f in ["Heavy rainfall", "Prolonged rainfall"]
 }
-codigo_11 = decodificar("11", "FACT_GEOGR")
+code_11 = decode("11", "FACT_GEOGR")
 md(
     f"""
-    Lectura de los gráficos, con {n_huaicos} huaicos:
+    What the charts show, over {n_debris_flows} debris flows:
 
-    - Los factores del sitio que más citan los huaicos son {tres}.
-    - El factor del sitio con más ventaja para los huaicos sobre los demás
-      movimientos es *{factor_sitio.lower()}*, con {brecha_sitio:.0f} puntos
-      porcentuales. En el entorno geográfico es *{factor_geografia.lower()}*,
-      con {brecha_geografia:.0f} puntos.
-    - Las lluvias intensas figuran en el {lluvia["Lluvias intensas"]:.0f} % de
-      los huaicos y las prolongadas en el
-      {lluvia["Lluvias prolongadas"]:.0f} %. El código `11` de `FACT_GEOGR` lo
-      citan el
-      {geografia[codigo_11]["Huaicos"]:.0f} % de los huaicos y el dominio de la
-      capa no lo define, así que no se puede leer como lluvia ni como ningún
-      otro factor.
-    - {sin_antro} de los {n_huaicos} huaicos no registran ningún factor
-      antrópico, así que ese campo describe pocos casos y no permite comparar
-      grupos.
+    - The site factors debris flows cite most are {first_three}.
+    - The site factor with the widest lead for debris flows over the other
+      movements is *{site_factor.lower()}*, at {site_gap:.0f} percentage
+      points. In the geographic setting it is *{setting_factor.lower()}*, at
+      {setting_gap:.0f} points.
+    - Heavy rainfall appears in {rainfall["Heavy rainfall"]:.0f} % of debris
+      flows and prolonged rainfall in {rainfall["Prolonged rainfall"]:.0f} %.
+      Code `11` of `FACT_GEOGR` is cited by
+      {setting[code_11]["Debris flows"]:.0f} % of debris flows, and the
+      layer's domain does not define it, so it cannot be read as rainfall or
+      as any other factor.
+    - {no_human} of the {n_debris_flows} debris flows record no human factor,
+      so that field describes few cases and cannot compare the groups.
     """
 )
 ```
 
 ```python hidden
-anios = [r["FECHA"][:4] if r["FECHA"] else None for r in registros]
-anio, n_anio = Counter(anios).most_common(1)[0]
-estudio = Counter(
-    r["TIESTU_ANO"] for r, a in zip(registros, anios, strict=True) if a == anio
+years = [r["FECHA"][:4] if r["FECHA"] else None for r in records]
+year, n_year = Counter(years).most_common(1)[0]
+study = Counter(
+    r["TIESTU_ANO"] for r, y in zip(records, years, strict=True) if y == year
 ).most_common(1)[0][0]
 md(
     f"""
-    ## Cómo leer estos conteos
+    ## How to read these counts
 
-    Es un inventario de campo, no un catálogo de eventos. {n_anio} de los
-    {len(registros)} registros ({n_anio / len(registros):.0%}) tienen fecha de
-    {anio} y el estudio más frecuente entre ellos es «{estudio}». Las
-    diferencias entre provincias reflejan en parte dónde se hizo el trabajo de
-    campo, además de dónde ocurren los movimientos. La capa no da el volumen ni
-    los daños de cada evento, así que un conteo mayor no significa mayor riesgo.
+    This is a field inventory, not a catalogue of events. {n_year} of the
+    {len(records)} records ({n_year / len(records):.0%}) are dated {year}, and
+    the most frequent study among them is «{study}». The differences between
+    provinces reflect in part where the field work was done, as well as where
+    the movements happen. The layer gives neither the volume nor the damage of
+    each event, so a higher count does not mean a higher risk.
     """
 )
 ```

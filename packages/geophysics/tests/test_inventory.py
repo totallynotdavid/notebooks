@@ -6,7 +6,7 @@ from unittest import mock
 from urllib.parse import parse_qs, urlparse
 
 import requests
-from ingemmet_peligros import inventario
+from ingemmet_hazards import inventory
 
 LAYER = {
     "name": "Peligros Geológicos",
@@ -45,7 +45,7 @@ ROWS = {
 
 
 class FakeArcGis(BaseHTTPRequestHandler):
-    """Imita la capa de INGEMMET: sin resultOffset y con maxRecordCount de 3."""
+    """Mimics the INGEMMET layer: no resultOffset and a maxRecordCount of 3."""
 
     max_record_count = 3
     failures_left = 0
@@ -90,7 +90,7 @@ class FakeArcGis(BaseHTTPRequestHandler):
         pass
 
 
-class InventarioTest(unittest.TestCase):
+class InventoryTest(unittest.TestCase):
     def setUp(self):
         FakeArcGis.failures_left = 0
         FakeArcGis.hang = False
@@ -100,10 +100,10 @@ class InventarioTest(unittest.TestCase):
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
         self.url = f"http://127.0.0.1:{self.server.server_port}/layer/0"
-        self.session = inventario.make_session(ca_file=None)
+        self.session = inventory.make_session(ca_file=None)
 
     def test_download_batches_ids_and_returns_geojson_with_domains(self):
-        geojson, tables = inventario.download(
+        geojson, tables = inventory.download(
             session=self.session, layer_url=self.url, batch_size=2
         )
 
@@ -131,28 +131,28 @@ class InventarioTest(unittest.TestCase):
 
     def test_batch_over_max_record_count_is_an_error(self):
         with self.assertRaisesRegex(RuntimeError, "maxRecordCount"):
-            inventario.download(session=self.session, layer_url=self.url, batch_size=5)
+            inventory.download(session=self.session, layer_url=self.url, batch_size=5)
 
     def test_transient_server_errors_are_retried(self):
         FakeArcGis.failures_left = 2
-        layer = inventario.fetch_layer(self.session, self.url)
+        layer = inventory.fetch_layer(self.session, self.url)
         self.assertEqual(layer["name"], "Peligros Geológicos")
 
     def test_service_error_in_a_200_response_raises(self):
         with self.assertRaisesRegex(RuntimeError, "Pagination is not supported"):
-            inventario.get_json(self.session, self.url, {"resultOffset": 0})
+            inventory.get_json(self.session, self.url, {"resultOffset": 0})
 
     def test_unresponsive_server_times_out(self):
         FakeArcGis.hang = True
         with (
-            mock.patch.object(inventario, "TIMEOUT", (1, 0.3)),
-            mock.patch.object(inventario, "RETRIES", 0),
+            mock.patch.object(inventory, "TIMEOUT", (1, 0.3)),
+            mock.patch.object(inventory, "RETRIES", 0),
         ):
-            session = inventario.make_session(ca_file=None)
+            session = inventory.make_session(ca_file=None)
             with self.assertRaisesRegex(
                 requests.exceptions.ConnectionError, "Read timed out"
             ):
-                inventario.fetch_layer(session, self.url)
+                inventory.fetch_layer(session, self.url)
 
 
 if __name__ == "__main__":

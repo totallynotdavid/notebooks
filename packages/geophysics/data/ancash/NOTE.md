@@ -1,16 +1,16 @@
-# Peligros geológicos de Áncash
+# Geological hazards of Áncash
 
-Los datos son del Instituto Geológico, Minero y Metalúrgico (INGEMMET),
-inventario nacional de peligros geológicos.
+The data come from the national inventory of geological hazards of INGEMMET,
+Peru's Geological, Mining and Metallurgical Institute.
 
-- Fuente:
+- Source:
   https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_PELIGROS_GEOLOGICOS/MapServer/0
-- Capa: Peligros Geológicos (capa 0 del servicio SERV_PELIGROS_GEOLOGICOS)
-- Consulta: `where=NM_DPTO='Ancash'`, `outFields=*`, `outSR=4326`
-- Registros: 1648
-- Fecha de descarga: 2026-10-22
-- Archivos: `peligros_ancash.geojson` (puntos en WGS84 con todos los atributos
-  de la capa) y `dominios.json` (código a nombre de cada campo codificado).
+- Layer: Peligros Geológicos (layer 0 of the SERV_PELIGROS_GEOLOGICOS service)
+- Query: `where=NM_DPTO='Ancash'`, `outFields=*`, `outSR=4326`
+- Records: 1648
+- Downloaded: 2026-10-22
+- Files: `ancash_hazards.geojson` (points in WGS84 with every attribute of the
+  layer) and `domains.json` (code to name for each coded field).
 
-Para volver a descargar:
-`uv run --package geophysics python -m ingemmet_peligros.inventario`.
+To download again:
+`uv run --package geophysics python -m ingemmet_hazards.inventory`.

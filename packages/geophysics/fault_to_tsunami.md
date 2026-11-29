@@ -3,9 +3,8 @@ from pathlib import Path
 
 import contourpy
 import numpy as np
-from quire import md
+from quire import md, table
 from quire import plot as P
-from quire import table as tabla
 from tsunamis import mansinha, okada
 from tsunamis.faults import (
     InversionFormat,
@@ -19,119 +18,114 @@ from tsunamis.faults import (
 from tsunamis.grid import read_grid
 from tsunamis.kajiura import kajiura_filter
 
-DATOS = Path(__file__).resolve().parent / "data"
+DATA = Path(__file__).resolve().parent / "data"
 
 
-def campo(valores, x, y, paso, decimales=2, **opciones):
-    """Raster de un campo (filas en y creciente) con una celda de cada `paso`.
+def field(values, x, y, step, decimals=2, **options):
+    """Raster of a field (rows in increasing y), keeping one cell every `step`.
 
-    El navegador suaviza la imagen al escalarla, así que un campo suave se ve
-    continuo aunque se envíe una muestra gruesa.
+    The browser smooths the image when it scales it, so a smooth field looks
+    continuous even from a coarse sample.
     """
-    muestra = valores[::paso, ::paso]
-    xs, ys = x[::paso], y[::paso]
+    sample = values[::step, ::step]
+    xs, ys = x[::step], y[::step]
     dx, dy = (xs[1] - xs[0]) / 2, (ys[1] - ys[0]) / 2
     return P.raster(
-        fill=np.round(muestra, decimales).ravel(),
-        width=muestra.shape[1],
-        height=muestra.shape[0],
+        fill=np.round(sample, decimals).ravel(),
+        width=sample.shape[1],
+        height=sample.shape[0],
         x1=xs[0] - dx,
         x2=xs[-1] + dx,
         y1=ys[0] - dy,
         y2=ys[-1] + dy,
-        **opciones,
+        **options,
     )
 
 
-def curvas(x, y, valores, nivel, paso=3):
-    """Curvas de nivel como una sola polilínea, cortada con NaN entre tramos."""
-    muestra = valores[::paso, ::paso]
-    tramos = contourpy.contour_generator(x[::paso], y[::paso], muestra).lines(nivel)
+def contours(x, y, values, level, step=3):
+    """Contour lines as one polyline, broken with NaN between pieces."""
+    sample = values[::step, ::step]
+    pieces = contourpy.contour_generator(x[::step], y[::step], sample).lines(level)
     nan = np.full((1, 2), np.nan)
-    return np.concatenate([p for t in tramos for p in (t, nan)])
+    return np.concatenate([p for piece in pieces for p in (piece, nan)])
 
 
-def divergente(limite, etiqueta, esquema="RdBu"):
+def diverging(limit, label, scheme="RdBu"):
     return {
         "type": "linear",
-        "scheme": esquema,
-        "reverse": esquema == "RdBu",
-        "domain": [-limite, limite],
+        "scheme": scheme,
+        "reverse": scheme == "RdBu",
+        "domain": [-limit, limit],
         "legend": True,
-        "label": etiqueta,
+        "label": label,
     }
 ```
 
-# Condición inicial de un tsunami
+# Initial condition of a tsunami
 
-Un terremoto de subducción levanta y hunde el fondo marino durante la ruptura.
-Ese movimiento empuja la columna de agua y da la condición inicial del tsunami.
-Aquí se trata como instantáneo, con la deformación estática final. El artículo
-la calcula para el terremoto de Pisco de 2007 en tres pasos:
+A subduction earthquake lifts and drops the sea floor as it ruptures. That
+motion pushes the water column and sets the tsunami's initial condition. Here
+the motion is treated as instantaneous, using the final static deformation. The
+article computes it for the 2007 Pisco earthquake in three steps:
 
-1. la deformación vertical del fondo con el modelo de Okada (1985), comprobado
-   contra el de Mansinha y Smylie (1971);
-2. la fuente de Pisco como ocho subfallas sobre la batimetría GEBCO;
-3. el filtro de Kajiura, que lleva la deformación del fondo a la superficie del
-   mar.
+1. the vertical deformation of the sea floor with the Okada (1985) model,
+   checked against the Mansinha and Smylie (1971) model;
+2. the Pisco source as eight subfaults over the GEBCO bathymetry;
+3. the Kajiura filter, which carries the sea-floor deformation to the sea
+   surface.
 
-## Okada y Mansinha–Smylie
+## Okada and Mansinha–Smylie
 
-Los dos modelos dan el desplazamiento de la superficie de un semiespacio
-elástico cuando una falla rectangular desliza. Un medio elástico isótropo queda
-descrito por las dos constantes de Lamé: $\mu$, la rigidez o módulo de corte, y
-$\lambda$, que junto con $\mu$ fija la respuesta a un cambio de volumen.
-Mansinha y Smylie suponen un sólido de Poisson ($\lambda = \mu$, razón de
-Poisson 1/4). Okada admite cualquier relación entre las dos constantes. Con un
-sólido de Poisson los dos deben dar el mismo campo. Abajo se mide también cuánto
-difieren con otra corteza.
+Both models give the surface displacement of an elastic half-space when a
+rectangular fault slips. An isotropic elastic medium is described by the two
+Lamé constants: $\mu$, the rigidity or shear modulus, and $\lambda$, which
+together with $\mu$ sets the response to a change of volume. Mansinha and Smylie
+assume a Poisson solid ($\lambda = \mu$, Poisson's ratio 1/4). Okada allows any
+relation between the two constants. For a Poisson solid both must give the same
+field. Below, the article also measures how far they differ for another crust.
 
-La falla se orienta con tres ángulos: el rumbo, azimut de su traza medido desde
-el norte; el buzamiento, inclinación del plano respecto de la horizontal; y el
-ángulo de deslizamiento, dirección del movimiento dentro del plano (90° es una
-falla inversa pura).
+Three angles orient the fault. The strike is the azimuth of its trace, measured
+from north. The dip is the inclination of the plane from the horizontal. The
+rake is the direction of slip within the plane; 90° is a pure reverse fault.
 
 ```python
-largo, ancho, tope = 160e3, 70e3, 5e3
-rumbo, buzamiento, desliz_angulo, deslizamiento = 310.0, 18.0, 63.0, 3.0
-falla_ref = okada.Subfault(
-    0.0, 0.0, largo, ancho, tope, rumbo, buzamiento, desliz_angulo, deslizamiento
-)
+length, width, top = 160e3, 70e3, 5e3
+strike, dip, rake, slip = 310.0, 18.0, 63.0, 3.0
+test_fault = okada.Subfault(0.0, 0.0, length, width, top, strike, dip, rake, slip)
 x = np.linspace(-250e3, 250e3, 251)
 y = np.linspace(-150e3, 300e3, 226)
 xx, yy = np.meshgrid(x, y)
-uz_okada = okada.vertical_displacement(xx, yy, [falla_ref])
-uz_poisson = okada.vertical_displacement(xx, yy, [falla_ref], ratio=0.5)
-uz_ms = mansinha.vertical_displacement(xx, yy, falla_ref)
+uz_okada = okada.vertical_displacement(xx, yy, [test_fault])
+uz_poisson = okada.vertical_displacement(xx, yy, [test_fault], ratio=0.5)
+uz_ms = mansinha.vertical_displacement(xx, yy, test_fault)
 ```
 
 ```python hidden
 md(
     f"""
-    La falla de prueba mide {largo / 1e3:.0f} × {ancho / 1e3:.0f} km, con rumbo
-    (strike) {rumbo:.0f}°, buzamiento (dip) {buzamiento:.0f}°, ángulo de
-    deslizamiento (rake) {desliz_angulo:.0f}°, {deslizamiento:.0f} m de
-    deslizamiento y el borde superior a {tope / 1e3:.0f} km de profundidad.
-    Okada usa una corteza con ondas P de {okada.VP / 1e3:.2f} km/s y ondas S de
+    The test fault measures {length / 1e3:.0f} × {width / 1e3:.0f} km, with a
+    strike of {strike:.0f}°, a dip of {dip:.0f}°, a rake of {rake:.0f}°,
+    {slip:.0f} m of slip and its top edge at {top / 1e3:.0f} km depth. Okada
+    uses a crust with P waves at {okada.VP / 1e3:.2f} km/s and S waves at
     {okada.VS / 1e3:.2f} km/s.
     """
 )
 ```
 
 ```python hidden
-# Perfil perpendicular al rumbo que pasa por el centro de la falla.
-az = np.radians(rumbo + 90.0)
-cx = 0.5 * largo * np.sin(np.radians(rumbo)) + 0.5 * ancho * np.cos(
-    np.radians(buzamiento)
+# A profile across the strike through the centre of the fault.
+az = np.radians(strike + 90.0)
+cx = 0.5 * length * np.sin(np.radians(strike)) + 0.5 * width * np.cos(
+    np.radians(dip)
 ) * np.sin(az)
-cy = 0.5 * largo * np.cos(np.radians(rumbo)) + 0.5 * ancho * np.cos(
-    np.radians(buzamiento)
+cy = 0.5 * length * np.cos(np.radians(strike)) + 0.5 * width * np.cos(
+    np.radians(dip)
 ) * np.cos(az)
 s = np.linspace(-150e3, 250e3, 401)
 px, py = cx + s * np.sin(az), cy + s * np.cos(az)
 P.grid(
     P.figure(
-        campo(uz_okada, x / 1e3, y / 1e3, 3),
+        field(uz_okada, x / 1e3, y / 1e3, 3),
         P.line(
             x=(cx + s[[0, -1]] * np.sin(az)) / 1e3,
             y=(cy + s[[0, -1]] * np.cos(az)) / 1e3,
@@ -140,9 +134,9 @@ P.grid(
             tip=False,
         ),
         title="Okada",
-        color=divergente(1.3, "uz (m)"),
-        x={"label": "este (km)"},
-        y={"label": "norte (km)"},
+        color=diverging(1.3, "uz (m)"),
+        x={"label": "east (km)"},
+        y={"label": "north (km)"},
         aspectRatio=1,
         width=420,
         digits=3,
@@ -151,17 +145,17 @@ P.grid(
         P.ruleY([0], stroke="currentColor", strokeOpacity=0.3),
         P.line(
             x=s / 1e3,
-            y=okada.vertical_displacement(px, py, [falla_ref]),
+            y=okada.vertical_displacement(px, py, [test_fault]),
             series="Okada",
         ),
         P.line(
             x=s / 1e3,
-            y=mansinha.vertical_displacement(px, py, falla_ref),
+            y=mansinha.vertical_displacement(px, py, test_fault),
             series="Mansinha–Smylie",
             strokeDasharray="5,4",
         ),
-        title="Perfil a lo largo de la línea discontinua",
-        x={"label": "distancia al centro, perpendicular al rumbo (km)"},
+        title="Profile along the dashed line",
+        x={"label": "distance from the centre, across the strike (km)"},
         y={"label": "uz (m)", "grid": True},
         width=420,
     ),
@@ -171,29 +165,29 @@ P.grid(
 ```python hidden
 md(
     f"""
-    El máximo de la deformación es {uz_okada.max():.2f} m. Los dos campos
-    difieren como mucho en {np.abs(uz_okada - uz_ms).max():.1e} m con esa
-    corteza, y en {np.abs(uz_poisson - uz_ms).max():.1e} m si Okada se evalúa
-    con el sólido de Poisson, donde las dos formulaciones deben coincidir.
+    The maximum deformation is {uz_okada.max():.2f} m. The two fields differ
+    by at most {np.abs(uz_okada - uz_ms).max():.1e} m with that crust, and by
+    {np.abs(uz_poisson - uz_ms).max():.1e} m when Okada is evaluated for the
+    Poisson solid, where the two formulations must agree.
     """
 )
 ```
 
-## Tamaño de la ruptura
+## Size of the rupture
 
-El tamaño de un terremoto se mide con el momento sísmico $M_0=\mu L W u$, el
-producto de la rigidez, el área de la ruptura $L\times W$ y el deslizamiento
-medio $u$, en N m. La magnitud de momento es $M_w = (\log_{10} M_0 - 9.1)/1.5$:
-un grado más de magnitud es unas 32 veces más momento. Las relaciones de escala
-de Papazachos et al. (2004) para fallas inversas en zonas de subducción dan el
-largo y el ancho de la ruptura a partir de la magnitud, para 6.7 ≤ Mw ≤ 9.2:
-$\log L = 0.55M_w-2.19$ y $\log W = 0.31M_w-0.63$, con $L$ y $W$ en km. El
-deslizamiento sale de $M_0$ con una rigidez $\mu = 4\times10^{10}$ N/m².
+The size of an earthquake is measured by its seismic moment $M_0=\mu L W u$, the
+product of the rigidity, the rupture area $L\times W$ and the mean slip $u$, in
+N m. The moment magnitude is $M_w = (\log_{10} M_0 - 9.1)/1.5$: one more unit of
+magnitude is about 32 times more moment. The scaling relations of Papazachos et
+al. (2004) for reverse faults in subduction zones give the length and width of
+the rupture from the magnitude, for 6.7 ≤ Mw ≤ 9.2: $\log L = 0.55M_w-2.19$ and
+$\log W = 0.31M_w-0.63$, with $L$ and $W$ in km. The slip follows from $M_0$
+with a rigidity $\mu = 4\times10^{10}$ N/m².
 
 ```python hidden
-escalas = [(mw, papazachos_scaling(mw)) for mw in (7.0, 7.5, 8.0, 8.5, 9.0)]
-tabla(
-    ["Mw", "L (km)", "W (km)", "deslizamiento (m)", "M0 (N m)"],
+scales = [(mw, papazachos_scaling(mw)) for mw in (7.0, 7.5, 8.0, 8.5, 9.0)]
+table(
+    ["Mw", "L (km)", "W (km)", "slip (m)", "M0 (N m)"],
     [
         [
             f"{mw:.1f}",
@@ -202,40 +196,41 @@ tabla(
             f"{e.slip_m:.2f}",
             f"{e.moment_nm:.2e}",
         ]
-        for mw, e in escalas
+        for mw, e in scales
     ],
 )
 ```
 
 ```python hidden
-cociente_u = [e.slip_m / 10 ** (0.64 * mw - 2.78 - 2) for mw, e in escalas]
-rango_u = (
-    f"{cociente_u[0]:.2f} veces el de esa relación en todas las filas"
-    if np.ptp(cociente_u) < 0.005
-    else f"de {min(cociente_u):.2f} a {max(cociente_u):.2f} veces el de esa relación"
+slip_ratio = [e.slip_m / 10 ** (0.64 * mw - 2.78 - 2) for mw, e in scales]
+ratio_text = (
+    f"{slip_ratio[0]:.2f} times the slip of that relation in every row"
+    if np.ptp(slip_ratio) < 0.005
+    else f"{min(slip_ratio):.2f} to {max(slip_ratio):.2f} times the slip of"
+    " that relation"
 )
 md(
     f"""
-    Papazachos et al. dan también $\\log u = 0.64M - 2.78$, con $u$ en cm, que
-    combina $M_0=\\mu S u$ con su propia relación para el área $S$. El
-    deslizamiento de la tabla es {rango_u}.
+    Papazachos et al. also give $\\log u = 0.64M - 2.78$, with $u$ in cm,
+    which combines $M_0=\\mu S u$ with their own relation for the area $S$.
+    The slip in the table is {ratio_text}.
     """
 )
 ```
 
-## El terremoto de Pisco de 2007
+## The 2007 Pisco earthquake
 
-Jiménez et al. (2012) obtuvieron la fuente por inversión de nueve registros
-mareográficos, con mínimos cuadrados no negativos sobre los minutos 20 a 60 de
-cada registro. El área de ruptura, de 180 km por 90 km, se divide en ocho
-subfallas cuadradas de 45 km, cuatro a lo largo del rumbo y dos a lo largo del
-buzamiento, cada una con su propio deslizamiento (su tabla 3).
+Jiménez et al. (2012) obtained the source by inverting nine tide-gauge records,
+with non-negative least squares over minutes 20 to 60 of each record. The
+rupture area, 180 km by 90 km, is split into eight square subfaults of 45 km,
+four along the strike and two along the dip, each with its own slip (their table
+3).
 
 ```python
-subfallas = subfaults_from_inversion(
-    np.loadtxt(DATOS / "pisco_2007.txt"), InversionFormat.FAULT
+subfaults = subfaults_from_inversion(
+    np.loadtxt(DATA / "pisco_2007.txt"), InversionFormat.FAULT
 )
-contornos = [
+outlines = [
     fault_plane(
         f.lon,
         f.lat,
@@ -247,23 +242,23 @@ contornos = [
         rake=f.rake,
         slip=f.slip,
     ).outline
-    for f in subfallas
+    for f in subfaults
 ]
 ```
 
 ```python hidden
-area = sum(f.length * f.width for f in subfallas)
-momento = 4.0e10 * sum(f.length * f.width * f.slip for f in subfallas)
-mw_fuente = (np.log10(momento) - 9.1) / 1.5
-escala_pisco = papazachos_scaling(mw_fuente)
-primera = subfallas[0]
-profundidades = sorted({f.depth / 1e3 for f in subfallas})
-buzamiento_tabla = np.degrees(np.arcsin((profundidades[1] - profundidades[0]) / 45))
-tabla(
-    ["subfalla", "lon (°)", "lat (°)", "profundidad (km)", "deslizamiento (m)"],
+area = sum(f.length * f.width for f in subfaults)
+moment = 4.0e10 * sum(f.length * f.width * f.slip for f in subfaults)
+mw_source = (np.log10(moment) - 9.1) / 1.5
+pisco_scale = papazachos_scaling(mw_source)
+first = subfaults[0]
+depths = sorted({f.depth / 1e3 for f in subfaults})
+table_dip = np.degrees(np.arcsin((depths[1] - depths[0]) / 45))
+table(
+    ["subfault", "lon (°)", "lat (°)", "depth (km)", "slip (m)"],
     [
         [k + 1, f"{f.lon:.3f}", f"{f.lat:.3f}", f"{f.depth / 1e3:.2f}", f"{f.slip:.2f}"]
-        for k, f in enumerate(subfallas)
+        for k, f in enumerate(subfaults)
     ],
 )
 ```
@@ -271,193 +266,191 @@ tabla(
 ```python hidden
 md(
     f"""
-    Todas tienen rumbo {primera.strike:.0f}°, buzamiento {primera.dip:.0f}° y
-    ángulo de deslizamiento {primera.rake:.0f}°. Jiménez et al. dicen tomar el
-    mecanismo del catálogo Global CMT, que para el plano de bajo ángulo da
-    321°, 28° y 63°, pero las profundidades de su tabla corresponden a otro
-    buzamiento. Las subfallas están a {profundidades[0]:.2f} y
-    {profundidades[1]:.2f} km y miden 45 km a lo largo del buzamiento, así que
-    $\\delta = \\arcsin({profundidades[1] - profundidades[0]:.2f}/45) = {buzamiento_tabla:.1f}°$.
-    El área total es {area / 1e6:.0f} km² y, con $\\mu = 4 \\times 10^{{10}}$
-    Pa como en el artículo, el momento es {momento:.2e} N m, equivalente a
-    Mw {mw_fuente:.2f}. Jiménez et al. dan $1.99 \\times 10^{{21}}$ N m y
-    Mw 8.1. Para esa magnitud, las relaciones de Papazachos et al. dan una
-    ruptura de {escala_pisco.length_km:.0f} km por {escala_pisco.width_km:.0f} km
-    con {escala_pisco.slip_m:.1f} m de deslizamiento medio; la inversión usa
-    180 km por 90 km, con un deslizamiento medio de
-    {momento / (4.0e10 * area):.1f} m. El área de la relación global difiere de
-    la invertida en
-    {abs(escala_pisco.length_km * escala_pisco.width_km * 1e6 / area - 1):.0%}.
+    All of them have a strike of {first.strike:.0f}°, a dip of {first.dip:.0f}°
+    and a rake of {first.rake:.0f}°. Jiménez et al. say they take the
+    mechanism from the Global CMT catalogue, which gives 321°, 28° and 63° for
+    the low-angle plane, but the depths in their table belong to another dip.
+    The subfaults lie at {depths[0]:.2f} and {depths[1]:.2f} km and measure
+    45 km along the dip, so
+    $\\delta = \\arcsin({depths[1] - depths[0]:.2f}/45) = {table_dip:.1f}°$.
+    The total area is {area / 1e6:.0f} km² and, with
+    $\\mu = 4 \\times 10^{{10}}$ Pa as in the paper, the moment is
+    {moment:.2e} N m, or Mw {mw_source:.2f}. Jiménez et al. give
+    $1.99 \\times 10^{{21}}$ N m and Mw 8.1. For that magnitude, the
+    Papazachos et al. relations give a rupture of
+    {pisco_scale.length_km:.0f} km by {pisco_scale.width_km:.0f} km with
+    {pisco_scale.slip_m:.1f} m of mean slip. The inversion uses 180 km by
+    90 km, with a mean slip of {moment / (4.0e10 * area):.1f} m. The area from
+    the global relation differs from the inverted one by
+    {abs(pisco_scale.length_km * pisco_scale.width_km * 1e6 / area - 1):.0%}.
     """
 )
 ```
 
-## Deformación del fondo marino
+## Deformation of the sea floor
 
 ```python
-grilla = read_grid(DATOS / "estudio.npz")
-lon0, lat0 = float(grilla.lon.mean()), float(grilla.lat.mean())
-este, norte = local_xy(*np.meshgrid(grilla.lon, grilla.lat), lon0, lat0)
-uplift = okada.vertical_displacement(este, norte, to_local(subfallas, lon0, lat0))
+grid = read_grid(DATA / "study_grid.npz")
+lon0, lat0 = float(grid.lon.mean()), float(grid.lat.mean())
+east, north = local_xy(*np.meshgrid(grid.lon, grid.lat), lon0, lat0)
+uplift = okada.vertical_displacement(east, north, to_local(subfaults, lon0, lat0))
 ```
 
 ```python hidden
-mar = grilla.elevation < 0
+sea = grid.elevation < 0
 md(
     f"""
-    La grilla de estudio es un recorte de GEBCO ({grilla.source}) de
-    {grilla.lon[0]:.2f}° a {grilla.lon[-1]:.2f}° de longitud y de
-    {grilla.lat[0]:.2f}° a {grilla.lat[-1]:.2f}° de latitud, con celdas de 30″
-    ({len(grilla.lon)} × {len(grilla.lat)}). La deformación se evalúa en cada celda; la
-    costa es la curva de elevación 0 m y las líneas grises, las isóbatas de
-    200, 2000, 4000 y 6000 m. Sobre el mar, el levantamiento máximo es de
-    {uplift[mar].max():.2f} m y el descenso máximo, de {-uplift[mar].min():.2f} m.
-    Jiménez et al. dan un máximo de 1.53 m para la componente vertical inicial.
+    The study grid is a cut of GEBCO ({grid.source}) from
+    {grid.lon[0]:.2f}° to {grid.lon[-1]:.2f}° of longitude and from
+    {grid.lat[0]:.2f}° to {grid.lat[-1]:.2f}° of latitude, with 30″ cells
+    ({len(grid.lon)} × {len(grid.lat)}). The deformation is evaluated in every
+    cell. The coast is the 0 m elevation contour and the grey lines are the
+    200, 2000, 4000 and 6000 m isobaths. Over the sea, the maximum uplift is
+    {uplift[sea].max():.2f} m and the maximum subsidence is
+    {-uplift[sea].min():.2f} m. Jiménez et al. give a maximum of 1.53 m for
+    the initial vertical component.
     """
 )
 ```
 
 ```python hidden
-costa = curvas(grilla.lon, grilla.lat, grilla.elevation, 0)
-isobatas = np.concatenate(
-    [
-        curvas(grilla.lon, grilla.lat, grilla.elevation, -h)
-        for h in (200, 2000, 4000, 6000)
-    ]
+coast = contours(grid.lon, grid.lat, grid.elevation, 0)
+isobaths = np.concatenate(
+    [contours(grid.lon, grid.lat, grid.elevation, -h) for h in (200, 2000, 4000, 6000)]
 )
-bordes_fallas = np.concatenate([np.vstack([c, [[np.nan, np.nan]]]) for c in contornos])
-limite = float(np.abs(uplift).max())
-aspecto = 1 / np.cos(np.radians(lat0))
+fault_edges = np.concatenate([np.vstack([c, [[np.nan, np.nan]]]) for c in outlines])
+limit = float(np.abs(uplift).max())
+aspect = 1 / np.cos(np.radians(lat0))
 
 
-def mapa(valores, titulo, color, paso=5, decimales=2, ancho_figura=640):
+def map_of(values, title, color, step=5, decimals=2, figure_width=640):
     return P.figure(
-        campo(valores, grilla.lon, grilla.lat, paso, decimales),
+        field(values, grid.lon, grid.lat, step, decimals),
         P.line(
-            x=isobatas[:, 0],
-            y=isobatas[:, 1],
+            x=isobaths[:, 0],
+            y=isobaths[:, 1],
             stroke="#555",
             strokeOpacity=0.35,
             strokeWidth=0.6,
             tip=False,
         ),
-        # El fondo del mapa es claro en los dos temas: la costa va en gris oscuro.
-        P.line(x=costa[:, 0], y=costa[:, 1], stroke="#222", tip=False),
+        # The map background is light in both themes, so the coast is dark grey.
+        P.line(x=coast[:, 0], y=coast[:, 1], stroke="#222", tip=False),
         P.line(
-            x=bordes_fallas[:, 0],
-            y=bordes_fallas[:, 1],
+            x=fault_edges[:, 0],
+            y=fault_edges[:, 1],
             stroke="#1b7837",
             strokeWidth=1,
             tip=False,
         ),
-        title=titulo,
+        title=title,
         color=color,
-        x={"label": "longitud (°)", "domain": [grilla.lon[0], grilla.lon[-1]]},
-        y={"label": "latitud (°)", "domain": [grilla.lat[0], grilla.lat[-1]]},
-        aspectRatio=aspecto,
-        width=ancho_figura,
+        x={"label": "longitude (°)", "domain": [grid.lon[0], grid.lon[-1]]},
+        y={"label": "latitude (°)", "domain": [grid.lat[0], grid.lat[-1]]},
+        aspectRatio=aspect,
+        width=figure_width,
         digits=4,
     )
 
 
-mapa(
+map_of(
     uplift,
-    "Deformación vertical del fondo (Okada, 8 subfallas)",
-    divergente(limite, "uz (m)"),
+    "Vertical deformation of the sea floor (Okada, 8 subfaults)",
+    diverging(limit, "uz (m)"),
 )
 ```
 
-## Del fondo a la superficie: el filtro de Kajiura
+## From the sea floor to the surface: the Kajiura filter
 
-El mar no copia una deformación súbita del fondo. Para un océano incompresible
-de profundidad $h$, la transformada de Fourier de la elevación inicial de la
-superficie es la del levantamiento dividida por $\cosh(kh)$, con $k$ el número
-de onda. Las longitudes de onda grandes frente a la profundidad pasan casi sin
-cambio; las cortas se atenúan. Como $h$ varía, el filtro se aplica a varios
-niveles de profundidad y cada celda toma el campo interpolado a su profundidad
-local. Sobre tierra no se filtra.
+The sea does not copy a sudden deformation of its floor. For an incompressible
+ocean of depth $h$, the Fourier transform of the initial surface elevation is
+the transform of the uplift divided by $\cosh(kh)$, where $k$ is the wavenumber.
+Wavelengths long compared with the depth pass almost unchanged; short ones are
+attenuated. Because $h$ varies, the filter is applied at several depth levels
+and each cell takes the field interpolated at its local depth. Land is not
+filtered.
 
-Es una aproximación más simple que la de Abbate et al. (2024), que escriben el
-filtro de Kajiura para un fondo que se levanta de forma súbita y lo evalúan
-celda por celda con la profundidad local. Aquí solo se interpola entre campos
-filtrados con profundidad constante.
+This is a simpler approximation than that of Abbate et al. (2024), who write the
+Kajiura filter for a floor that rises suddenly and evaluate it cell by cell with
+the local depth. Here the article only interpolates between fields filtered at
+constant depth.
 
 ```python
 lon_m, lat_m = metres_per_degree(lat0)
-paso_x = lon_m * float(np.diff(grilla.lon).mean())
-paso_y = lat_m * float(np.diff(grilla.lat).mean())
-condicion_inicial = kajiura_filter(uplift, grilla.depth, paso_x, paso_y)
+step_x = lon_m * float(np.diff(grid.lon).mean())
+step_y = lat_m * float(np.diff(grid.lat).mean())
+initial_condition = kajiura_filter(uplift, grid.depth, step_x, step_y)
 ```
 
 ```python hidden
-cambio = (condicion_inicial - uplift) * 100
+change = (initial_condition - uplift) * 100
 P.grid(
-    mapa(
-        condicion_inicial,
-        "Condición inicial (Kajiura)",
-        divergente(limite, "η (m)"),
-        ancho_figura=420,
+    map_of(
+        initial_condition,
+        "Initial condition (Kajiura)",
+        diverging(limit, "η (m)"),
+        figure_width=420,
     ),
-    mapa(
-        cambio,
-        "Kajiura − fondo",
-        divergente(float(np.abs(cambio).max()), "cm", "PuOr"),
-        decimales=1,
-        ancho_figura=420,
+    map_of(
+        change,
+        "Kajiura − sea floor",
+        diverging(float(np.abs(change).max()), "cm", "PuOr"),
+        decimals=1,
+        figure_width=420,
     ),
 )
 ```
 
-## Perfil perpendicular a la falla
+## Profile across the fault
 
 ```python hidden
-azimut = (primera.strike + 90.0) % 360.0
-centro_x, centro_y = local_xy(
-    *np.mean([c[:4] for c in contornos], axis=(0, 1)), lon0, lat0
+azimuth = (first.strike + 90.0) % 360.0
+centre_x, centre_y = local_xy(
+    *np.mean([c[:4] for c in outlines], axis=(0, 1)), lon0, lat0
 )
-distancia = np.arange(-120e3, 260e3, 500.0)
-px = centro_x + distancia * np.sin(np.radians(azimut))
-py = centro_y + distancia * np.cos(np.radians(azimut))
-dentro = (
-    (px >= este[0, 0])
-    & (px <= este[0, -1])
-    & (py >= norte[0, 0])
-    & (py <= norte[-1, 0])
+distance = np.arange(-120e3, 260e3, 500.0)
+px = centre_x + distance * np.sin(np.radians(azimuth))
+py = centre_y + distance * np.cos(np.radians(azimuth))
+inside = (
+    (px >= east[0, 0])
+    & (px <= east[0, -1])
+    & (py >= north[0, 0])
+    & (py <= north[-1, 0])
 )
-distancia, px, py = distancia[dentro], px[dentro], py[dentro]
-# Índices fraccionarios: la grilla es regular en este y en norte.
-col = (px - este[0, 0]) / (este[0, 1] - este[0, 0])
-fila = (py - norte[0, 0]) / (norte[1, 0] - norte[0, 0])
-c0 = np.minimum(col.astype(int), este.shape[1] - 2)
-f0 = np.minimum(fila.astype(int), este.shape[0] - 2)
-tc, tf = col - c0, fila - f0
+distance, px, py = distance[inside], px[inside], py[inside]
+# Fractional indices: the grid is regular in east and in north.
+col = (px - east[0, 0]) / (east[0, 1] - east[0, 0])
+row = (py - north[0, 0]) / (north[1, 0] - north[0, 0])
+c0 = np.minimum(col.astype(int), east.shape[1] - 2)
+r0 = np.minimum(row.astype(int), east.shape[0] - 2)
+tc, tr = col - c0, row - r0
 
 
-def en_perfil(valores):
-    """Interpolación bilineal del campo en los puntos del perfil."""
-    abajo = valores[f0, c0] * (1 - tc) + valores[f0, c0 + 1] * tc
-    arriba = valores[f0 + 1, c0] * (1 - tc) + valores[f0 + 1, c0 + 1] * tc
-    return abajo * (1 - tf) + arriba * tf
+def on_profile(values):
+    """Bilinear interpolation of the field at the profile points."""
+    below = values[r0, c0] * (1 - tc) + values[r0, c0 + 1] * tc
+    above = values[r0 + 1, c0] * (1 - tc) + values[r0 + 1, c0 + 1] * tc
+    return below * (1 - tr) + above * tr
 
 
-km = distancia / 1e3
-z = en_perfil(grilla.elevation)
-costa_km = km[np.flatnonzero(np.diff(np.sign(z)))[0]]
-dominio = [km[0], km[-1]]
-cima = en_perfil(uplift).argmax()
+km = distance / 1e3
+z = on_profile(grid.elevation)
+coast_km = km[np.flatnonzero(np.diff(np.sign(z)))[0]]
+domain = [km[0], km[-1]]
+peak = on_profile(uplift).argmax()
 md(
     f"""
-    El perfil pasa por el centro de la fuente en la dirección del buzamiento
-    (azimut rumbo + 90° = {azimut:.0f}°). La línea vertical punteada marca la
-    costa, a {costa_km:.0f} km del centro hacia tierra. El levantamiento
-    máximo del perfil está a {km[cima]:.0f} km, donde
-    {f"el mar tiene {-z[cima]:.0f} m de profundidad" if z[cima] < 0 else f"el terreno está a {z[cima]:.0f} m sobre el nivel del mar"}.
+    The profile crosses the centre of the source along the dip (azimuth
+    strike + 90° = {azimuth:.0f}°). The dotted vertical line marks the coast,
+    {coast_km:.0f} km landward of the centre. The profile's maximum uplift is
+    at {km[peak]:.0f} km, where
+    {f"the sea is {-z[peak]:.0f} m deep" if z[peak] < 0 else f"the land is {z[peak]:.0f} m above sea level"}.
     """
 )
 ```
 
 ```python hidden
-costa_marca = P.ruleX([costa_km], stroke="#d62728", strokeDasharray="2,3")
+coast_mark = P.ruleX([coast_km], stroke="#d62728", strokeDasharray="2,3")
 P.figure(
     P.areaY(
         x=km,
@@ -469,10 +462,10 @@ P.figure(
     ),
     P.line(x=km, y=z, stroke="currentColor"),
     P.ruleY([0], stroke="currentColor", strokeOpacity=0.5),
-    costa_marca,
-    title="Batimetría y topografía",
-    x={"label": None, "domain": dominio},
-    y={"label": "elevación (m)", "grid": True},
+    coast_mark,
+    title="Bathymetry and topography",
+    x={"label": None, "domain": domain},
+    y={"label": "elevation (m)", "grid": True},
     height=200,
 )
 ```
@@ -480,15 +473,15 @@ P.figure(
 ```python hidden
 P.figure(
     P.ruleY([0], stroke="currentColor", strokeOpacity=0.3),
-    P.line(x=km, y=en_perfil(uplift), series="deformación del fondo"),
+    P.line(x=km, y=on_profile(uplift), series="sea-floor deformation"),
     P.line(
         x=km,
-        y=en_perfil(condicion_inicial),
-        series="condición inicial (Kajiura)",
+        y=on_profile(initial_condition),
+        series="initial condition (Kajiura)",
         strokeDasharray="5,4",
     ),
-    costa_marca,
-    x={"label": None, "domain": dominio},
+    coast_mark,
+    x={"label": None, "domain": domain},
     y={"label": "m", "grid": True},
     height=240,
 )
@@ -497,53 +490,53 @@ P.figure(
 ```python hidden
 P.figure(
     P.ruleY([0], stroke="currentColor", strokeOpacity=0.3),
-    P.line(x=km, y=en_perfil(cambio), stroke="#d62728"),
-    costa_marca,
+    P.line(x=km, y=on_profile(change), stroke="#d62728"),
+    coast_mark,
     x={
-        "label": f"distancia al centro de la fuente, azimut {azimut:.0f}° (km)",
-        "domain": dominio,
+        "label": f"distance from the source centre, azimuth {azimuth:.0f}° (km)",
+        "domain": domain,
     },
-    y={"label": "Kajiura − fondo (cm)", "grid": True},
+    y={"label": "Kajiura − sea floor (cm)", "grid": True},
     height=180,
 )
 ```
 
 ```python hidden
-profundidad_fuente = grilla.depth[mar & (np.abs(uplift) > 0.1)].max()
-lado = primera.length
-kh = 2 * np.pi * profundidad_fuente / lado
+source_depth = grid.depth[sea & (np.abs(uplift) > 0.1)].max()
+side = first.length
+kh = 2 * np.pi * source_depth / side
 gy, gx = np.gradient(uplift)
-pendiente = np.hypot(gx, gy)
-peor = np.unravel_index(np.where(mar, np.abs(cambio), -1).argmax(), cambio.shape)
+gradient = np.hypot(gx, gy)
+worst = np.unravel_index(np.where(sea, np.abs(change), -1).argmax(), change.shape)
 md(
     rf"""
-    Sobre el mar, la condición inicial filtrada va de
-    {condicion_inicial[mar].min():.3f} m a {condicion_inicial[mar].max():.3f} m,
-    y el fondo, de {uplift[mar].min():.3f} m a {uplift[mar].max():.3f} m. Donde
-    el fondo se mueve más de 10 cm el agua no pasa de
-    {profundidad_fuente / 1e3:.1f} km de profundidad. Una onda de
-    {lado / 1e3:.0f} km, el lado de una subfalla, tiene ahí
-    $kh={kh:.2f}$ y el filtro la multiplica por $1/\cosh(kh)={1 / np.cosh(kh):.2f}$.
-    Sobre toda la grilla, el filtro cambia la elevación a lo sumo en {np.abs(cambio[mar]).max():.0f} cm. Ese
-    máximo cae donde la pendiente del levantamiento supera a la del
-    {(pendiente[mar] < pendiente[peor]).mean():.0%} de las celdas del mar. El
-    filtro pesa más con fuentes pequeñas o aguas profundas. Esta elevación es la
-    condición inicial que un modelo de propagación, por ejemplo de aguas someras
-    lineales, recibiría para seguir el tsunami hasta la costa.
+    Over the sea, the filtered initial condition runs from
+    {initial_condition[sea].min():.3f} m to {initial_condition[sea].max():.3f} m,
+    and the sea floor from {uplift[sea].min():.3f} m to {uplift[sea].max():.3f} m.
+    Where the floor moves more than 10 cm, the water is at most
+    {source_depth / 1e3:.1f} km deep. A wave of {side / 1e3:.0f} km, the side
+    of one subfault, has $kh={kh:.2f}$ there, and the filter multiplies it by
+    $1/\cosh(kh)={1 / np.cosh(kh):.2f}$. Over the whole grid, the filter
+    changes the elevation by at most {np.abs(change[sea]).max():.0f} cm. That
+    maximum falls where the gradient of the uplift is steeper than in
+    {(gradient[sea] < gradient[worst]).mean():.0%} of the sea cells. The filter
+    matters more for small sources or deep water. This elevation is the initial
+    condition a propagation model, such as the linear shallow-water equations,
+    would take to follow the tsunami to the coast.
     """
 )
 ```
 
-## Referencias
+## References
 
 - Abbate, A., et al. (2024). Modelling tsunami initial conditions due to rapid
   coseismic seafloor displacement: efficient numerical integration and a tool to
   build unit source databases. _Natural Hazards and Earth System Sciences_ 24,
   2773–2791.
-- Jiménez, C., Moggiano, N. y Saavedra, M. (2012). Fuente sísmica del terremoto
-  de Pisco 2007 a partir de inversión de registros mareográficos. _Revista de
-  Investigación de Física_ 15(2), 1–8.
-- Mansinha, L. y Smylie, D. E. (1971). The displacement fields of inclined
+- Jiménez, C., Moggiano, N. and Saavedra, M. (2012). Fuente sísmica del
+  terremoto de Pisco 2007 a partir de inversión de registros mareográficos.
+  _Revista de Investigación de Física_ 15(2), 1–8.
+- Mansinha, L. and Smylie, D. E. (1971). The displacement fields of inclined
   faults. _Bulletin of the Seismological Society of America_ 61(5), 1433–1440.
 - Okada, Y. (1985). Surface deformation due to shear and tensile faults in a
   half-space. _Bulletin of the Seismological Society of America_ 75(4),

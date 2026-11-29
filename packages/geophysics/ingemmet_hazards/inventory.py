@@ -1,8 +1,8 @@
-"""Descarga del inventario de peligros geológicos de INGEMMET.
+"""Download INGEMMET's inventory of geological hazards.
 
-El servidor solo envía su certificado y no el intermedio de Sectigo, así que
-la verificación TLS falla con las CA por defecto. `sectigo_ov_r36.pem` es ese
-intermedio, publicado por Sectigo en la URL AIA del certificado del servidor.
+The server sends only its own certificate, not the Sectigo intermediate, so TLS
+verification fails with the default CAs. `sectigo_ov_r36.pem` is that
+intermediate, as Sectigo publishes it at the AIA URL of the server certificate.
 """
 
 import datetime as dt
@@ -23,8 +23,8 @@ LAYER_URL = (
 DEFAULT_WHERE = "NM_DPTO='Ancash'"
 INTERMEDIATE_CA = Path(__file__).with_name("sectigo_ov_r36.pem")
 
-# La capa admite hasta 2000 registros por consulta, pero no admite
-# `resultOffset`. Las consultas usan lotes de `OBJECTID`.
+# The layer returns up to 2000 records per query but does not support
+# `resultOffset`, so queries ask for batches of `OBJECTID`.
 PAGE_SIZE = 500
 TIMEOUT = (10, 60)
 RETRIES = 5
@@ -40,7 +40,7 @@ class _TlsAdapter(HTTPAdapter):
 
 
 def make_session(ca_file: Path | None = INTERMEDIATE_CA) -> requests.Session:
-    """Sesión que verifica TLS con certifi más el intermedio, con reintentos."""
+    """Session that retries and verifies TLS with certifi plus the intermediate."""
     context = ssl.create_default_context(cafile=certifi.where())
     if ca_file is not None:
         context.load_verify_locations(cafile=str(ca_file))
@@ -57,12 +57,12 @@ def make_session(ca_file: Path | None = INTERMEDIATE_CA) -> requests.Session:
 
 
 def get_json(session: requests.Session, url: str, params: dict) -> dict:
-    """GET con tiempo límite. ArcGIS responde los errores con HTTP 200."""
+    """GET with a timeout. ArcGIS reports errors with HTTP 200."""
     response = session.get(url, params={**params, "f": "json"}, timeout=TIMEOUT)
     response.raise_for_status()
     payload = response.json()
     if "error" in payload:
-        raise RuntimeError(f"El servicio respondió {payload['error']}")
+        raise RuntimeError(f"The service returned {payload['error']}")
     return payload
 
 
@@ -85,7 +85,7 @@ def iter_features(
     layer_url: str = LAYER_URL,
     batch_size: int = PAGE_SIZE,
 ) -> Iterator[dict]:
-    """Pide los puntos por lotes de OBJECTID, con coordenadas WGS84."""
+    """Request the points in batches of OBJECTID, with WGS84 coordinates."""
     for start in range(0, len(ids), batch_size):
         batch = ids[start : start + batch_size]
         payload = get_json(
@@ -99,12 +99,12 @@ def iter_features(
             },
         )
         if payload.get("exceededTransferLimit"):
-            raise RuntimeError("El lote superó maxRecordCount; reduzca batch_size")
+            raise RuntimeError("The batch exceeded maxRecordCount; lower batch_size")
         yield from payload["features"]
 
 
 def domains(layer: dict) -> dict[str, dict[str, str]]:
-    """Tablas código a nombre de los campos con dominio de valores codificados."""
+    """Code-to-name tables for the fields with a coded-value domain."""
     tables = {}
     for field in layer["fields"]:
         domain = field.get("domain")
@@ -123,7 +123,7 @@ def _iso_date(milliseconds: int | None) -> str | None:
 
 
 def to_geojson(features: list[dict], layer: dict) -> dict:
-    """GeoJSON con todos los atributos. Los campos de fecha pasan a ISO 8601."""
+    """GeoJSON with every attribute. Date fields become ISO 8601."""
     date_fields = {
         f["name"] for f in layer["fields"] if f["type"] == "esriFieldTypeDate"
     }
@@ -147,23 +147,23 @@ def to_geojson(features: list[dict], layer: dict) -> dict:
     return {"type": "FeatureCollection", "features": out}
 
 
-NOTA = """\
-# Peligros geológicos de Áncash
+NOTE = """\
+# Geological hazards of Áncash
 
-Los datos son del Instituto Geológico, Minero y Metalúrgico (INGEMMET),
-inventario nacional de peligros geológicos.
+The data come from the national inventory of geological hazards of INGEMMET,
+Peru's Geological, Mining and Metallurgical Institute.
 
-- Fuente:
+- Source:
   {layer_url}
-- Capa: Peligros Geológicos (capa 0 del servicio SERV_PELIGROS_GEOLOGICOS)
-- Consulta: `where={where}`, `outFields=*`, `outSR=4326`
-- Registros: {rows}
-- Fecha de descarga: {taken}
-- Archivos: `peligros_ancash.geojson` (puntos en WGS84 con todos los atributos
-  de la capa) y `dominios.json` (código a nombre de cada campo codificado).
+- Layer: Peligros Geológicos (layer 0 of the SERV_PELIGROS_GEOLOGICOS service)
+- Query: `where={where}`, `outFields=*`, `outSR=4326`
+- Records: {rows}
+- Downloaded: {taken}
+- Files: `ancash_hazards.geojson` (points in WGS84 with every attribute of the
+  layer) and `domains.json` (code to name for each coded field).
 
-Para volver a descargar:
-`uv run --package geophysics python -m ingemmet_peligros.inventario`.
+To download again:
+`uv run --package geophysics python -m ingemmet_hazards.inventory`.
 """
 
 
@@ -173,14 +173,14 @@ def download(
     layer_url: str = LAYER_URL,
     batch_size: int = PAGE_SIZE,
 ) -> tuple[dict, dict[str, dict[str, str]]]:
-    """Puntos como GeoJSON y tablas de dominios, leídos del servicio."""
+    """Points as GeoJSON and domain tables, read from the service."""
     session = session or make_session()
     layer = fetch_layer(session, layer_url)
     ids = object_ids(session, where, layer_url)
     features = list(iter_features(session, ids, layer_url, batch_size))
     if sorted(f["attributes"]["OBJECTID"] for f in features) != ids:
         raise RuntimeError(
-            f"El servicio listó {len(ids)} registros y entregó {len(features)}"
+            f"The service listed {len(ids)} records and returned {len(features)}"
         )
     return to_geojson(features, layer), domains(layer)
 
@@ -191,20 +191,20 @@ def write_snapshot(
     session: requests.Session | None = None,
     layer_url: str = LAYER_URL,
 ) -> int:
-    """Descarga los puntos y escribe GeoJSON, dominios y nota de datos."""
+    """Download the points and write the GeoJSON, the domains and the data note."""
     geojson, tables = download(where, session, layer_url)
     rows = len(geojson["features"])
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "peligros_ancash.geojson").write_text(
+    (out_dir / "ancash_hazards.geojson").write_text(
         json.dumps(geojson, ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8",
     )
-    (out_dir / "dominios.json").write_text(
+    (out_dir / "domains.json").write_text(
         json.dumps(tables, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    (out_dir / "NOTA.md").write_text(
-        NOTA.format(
+    (out_dir / "NOTE.md").write_text(
+        NOTE.format(
             layer_url=layer_url,
             where=where,
             rows=rows,
@@ -217,4 +217,4 @@ def write_snapshot(
 
 if __name__ == "__main__":
     target = Path(__file__).resolve().parent.parent / "data" / "ancash"
-    print(f"{write_snapshot(target)} registros en {target}")
+    print(f"{write_snapshot(target)} records in {target}")

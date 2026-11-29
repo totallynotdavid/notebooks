@@ -6,169 +6,166 @@ from pathlib import Path
 import numpy as np
 from obspy import UTCDateTime, read
 from obspy.taup import TauPyModel
-from quire import md
+from quire import md, table
 from quire import plot as P
-from quire import table as tabla
 
-from adquisicion import fdsn
+from acquisition import fdsn
 
-DATOS = Path(__file__).resolve().parent / "data"
-ORIGEN = fdsn.EVENTO["origen"]
+DATA = Path(__file__).resolve().parent / "data"
+ORIGIN = fdsn.EVENT["origin"]
 
-# La página construye sin red: `cliente` sirve la copia de data/fdsn/ con la
-# misma interfaz que Client("EARTHSCOPE").
-cliente = fdsn.ClienteArchivo(DATOS / "fdsn")
+# The page builds offline: `client` serves the data/fdsn/ copy with the same
+# interface as Client("EARTHSCOPE").
+client = fdsn.ArchiveClient(DATA / "fdsn")
 
-# ObsPy avisa que el delta del SAC se redondea a microsegundos.
+# ObsPy warns that the SAC delta is rounded to microseconds.
 warnings.filterwarnings("ignore", message="Sample spacing read from SAC file")
 ```
 
-# Adquisición de registros sísmicos
+# Acquiring seismic records
 
-El análisis de ondas de cuerpo telesísmicas empieza por conseguir dos cosas por
-estación: la forma de onda registrada y los metadatos que la interpretan. Este
-artículo consigue ambas para el terremoto de Pisco del 15 de agosto de 2007 (Mw
-8.0) y escribe los registros en formato SAC, dejando los datos donde empieza
-[Registros SAC con ObsPy](../sac-processing/), el artículo que los procesa.
+Teleseismic body-wave analysis starts with two things per station: the recorded
+waveform and the metadata that interpret it. This article fetches both for the
+Pisco earthquake of 15 August 2007 (Mw 8.0) and writes the records as SAC files.
+[SAC records with ObsPy](../sac-processing/) processes them.
 
-Antes esto se hacía con otra cadena de herramientas: un script pedía miniSEED y
-XML a las APIs HTTP de IRIS, el programa Java `stationxml-seed-converter`
-escribía un dataless SEED y `rdseed` lo convertía a SAC. Ese camino murió:
-`rdseed` perdió soporte en 2018 y su licencia no permite redistribuirlo, SAC se
-distribuye solo a pedido y la descarga de SAC del portal Wilber 3 se descontinuó
-en 2021. El camino actual es más corto: los servicios web FDSN y ObsPy hacen
-todo en Python.
+This used to take another tool chain. A script requested miniSEED and XML from
+the IRIS HTTP APIs, the Java program `stationxml-seed-converter` wrote a
+dataless SEED, and `rdseed` converted it to SAC. That chain is gone: `rdseed`
+lost support in 2018 and its licence forbids redistribution, SAC is distributed
+only on request, and the Wilber 3 portal stopped offering SAC downloads in 2021.
+The current path is shorter: the FDSN web services and ObsPy do everything in
+Python.
 
-## Los servicios web FDSN
+## The FDSN web services
 
-La FDSN (Federación de Redes Sismográficas Digitales) define servicios web que
-los centros de datos sísmicos implementan. Dos bastan para la adquisición:
+The FDSN (International Federation of Digital Seismograph Networks) defines web
+services that seismic data centres implement. Two are enough for acquisition:
 
-- `station` responde los metadatos de estaciones en formato StationXML:
-  coordenadas, equipamiento y la respuesta instrumental completa.
-- `dataselect` responde las formas de onda en formato miniSEED.
+- `station` returns station metadata as StationXML: coordinates, equipment and
+  the full instrument response.
+- `dataselect` returns waveforms as miniSEED.
 
-`obspy.clients.fdsn.Client` habla con ambos. `Client("EARTHSCOPE")` apunta al
-centro de datos de EarthScope, el antiguo IRIS DMC.
+`obspy.clients.fdsn.Client` talks to both. `Client("EARTHSCOPE")` points at the
+EarthScope data centre, the former IRIS DMC.
 
-Esta página corre sin red: lee una copia guardada en `data/fdsn/` a través de un
-cliente local con la misma interfaz, así que las llamadas de abajo son las
-mismas que haría `Client("EARTHSCOPE")` en vivo. Para volver a descargar la
-copia:
+This page runs offline. It reads a copy stored in `data/fdsn/` through a local
+client with the same interface, so the calls below are the ones a live
+`Client("EARTHSCOPE")` would make. To download the copy again:
 
 ```sh
-uv run --package geophysics python -m adquisicion.fdsn
+uv run --package geophysics python -m acquisition.fdsn
 ```
 
-## El sismo y las estaciones
+## The earthquake and the stations
 
 ```python hidden
 md(
     f"""
-    El hipocentro es el que llevan las cabeceras SAC de `data/sac/`: origen
-    {ORIGEN.strftime("%Y-%m-%d %H:%M:%S")} UTC, latitud
-    {fdsn.EVENTO["evla"]}°, longitud {fdsn.EVENTO["evlo"]}°, profundidad
-    {fdsn.EVENTO["evdp"]:g} km. Las estaciones del conjunto son de las redes
-    G (GEOSCOPE), II e IU (Global Seismograph Network) y GE (GEOFON), entre
-    30° y 90° de distancia epicentral: la ventana telesísmica, donde la onda
-    P cruza el manto sin tocar el núcleo. El canal es BHZ, la componente
-    vertical de banda ancha que muestrea a unas 20 muestras por segundo.
+    The hypocentre is the one in the SAC headers of `data/sac/`: origin
+    {ORIGIN.strftime("%Y-%m-%d %H:%M:%S")} UTC, latitude
+    {fdsn.EVENT["evla"]}°, longitude {fdsn.EVENT["evlo"]}°, depth
+    {fdsn.EVENT["evdp"]:g} km. The stations belong to the G (GEOSCOPE), II and
+    IU (Global Seismograph Network) and GE (GEOFON) networks, between 30° and
+    90° of epicentral distance. That is the teleseismic window, where the P
+    wave crosses the mantle without touching the core. The channel is BHZ, the
+    vertical broadband component sampled at about 20 samples per second.
     """
 )
 ```
 
 ```python
-inventario = cliente.get_stations(
-    network=fdsn.REDES,
-    station=",".join(fdsn.ESTACIONES),
+inventory = client.get_stations(
+    network=fdsn.NETWORKS,
+    station=",".join(fdsn.STATIONS),
     location="00",
     channel="BHZ",
-    starttime=ORIGEN,
-    endtime=ORIGEN + 1,
+    starttime=ORIGIN,
+    endtime=ORIGIN + 1,
     level="response",
 )
 ```
 
-`get_stations` pide el StationXML de los treinta canales del conjunto: las redes
-`"G,GE,II,IU"` y las estaciones de `fdsn.ESTACIONES`, las mismas que guarda
-`data/sac/`. La red y la estación aceptan listas con comas; `location` es el
-código de ubicación del canal (las estaciones pueden tener varios sensores en
-sitios distintos del recinto) y `channel` el código de canal SEED. La ventana de
-tiempo limita la consulta a las épocas en que el canal registraba.
-`level="response"` baja la respuesta instrumental completa —la sensibilidad y
-los polos y ceros que describen el sensor—; con `level="channel"` bastaría para
-las coordenadas.
+`get_stations` requests the StationXML of the set's thirty channels: networks
+`"G,GE,II,IU"` and the stations in `fdsn.STATIONS`, the same ones `data/sac/`
+holds. Network and station accept comma-separated lists. `location` is the
+channel's location code, because a station can have several sensors at different
+spots on its site. `channel` is the SEED channel code. The time window limits
+the query to the epochs in which the channel was recording. `level="response"`
+downloads the full instrument response: the sensitivity and the poles and zeros
+that describe the sensor. `level="channel"` would be enough for the coordinates.
 
 ```python hidden
-tabla(
-    ["estación", "latitud (°)", "longitud (°)", "elevación (m)", "sensor"],
+table(
+    ["station", "latitude (°)", "longitude (°)", "elevation (m)", "sensor"],
     [
         [
-            f"{red.code}.{est.code}",
+            f"{net.code}.{sta.code}",
             f"{ch.latitude}",
             f"{ch.longitude}",
             f"{ch.elevation:g}",
             ch.sensor.description,
         ]
-        for red in inventario
-        for est in red
-        for ch in est.channels
+        for net in inventory
+        for sta in net
+        for ch in sta.channels
     ],
 )
 ```
 
-## Las formas de onda
+## The waveforms
 
-La ventana de cada descarga se arma alrededor de la llegada teórica de la onda P
-en el modelo iasp91, desde un minuto antes hasta doce minutos después: basta
-para la P y su coda, que es lo que el análisis de ondas de cuerpo usa.
+Each download window is centred on the theoretical P arrival in the iasp91
+model. It runs from one minute before to twelve minutes after, which covers the
+P wave and its coda, the part body-wave analysis uses.
 
 ```python
-modelo = TauPyModel("iasp91")
+model = TauPyModel("iasp91")
 
 
-def ventana_p(gcarc):
-    p = modelo.get_travel_times(
-        source_depth_in_km=fdsn.EVENTO["evdp"],
+def p_window(gcarc):
+    p = model.get_travel_times(
+        source_depth_in_km=fdsn.EVENT["evdp"],
         distance_in_degree=gcarc,
         phase_list=["P"],
     )[0].time
-    return ORIGEN + p - 60, ORIGEN + p + 720
+    return ORIGIN + p - 60, ORIGIN + p + 720
 ```
 
 ```python
-inicio, fin = ventana_p(56.0)
-tr = cliente.get_waveforms("IU", "TUC", "00", "BHZ", inicio, fin)[0]
+start, end = p_window(56.0)
+tr = client.get_waveforms("IU", "TUC", "00", "BHZ", start, end)[0]
 tr
 ```
 
-`get_waveforms` pide un canal por red, estación, ubicación y código SEED, en el
-intervalo `[inicio, fin]`, y devuelve un `Stream` de trazas. La descarga de las
-treinta estaciones repite la llamada por canal del inventario:
+`get_waveforms` requests one channel by network, station, location and SEED code
+over the interval `[start, end]`, and returns a `Stream` of traces. The download
+for all thirty stations repeats the call for each inventory channel:
 
 ```python
-trazas = fdsn.descargar_trazas(cliente, inventario)
+traces = fdsn.download_traces(client, inventory)
 ```
 
-Una red no siempre vive en el mismo datacentro que la consulta: EarthScope tiene
-los metadatos de GE.SFJD pero no sus trazas de 2007, que las sirve el datacentro
-de GEOFON. `descargar_trazas` acepta un cliente por red (`por_red`) para
-pedirlas allí; la copia de `data/fdsn/` ya las trajo así.
+A network does not always live in the data centre that answers the query.
+EarthScope holds the metadata of GE.SFJD but not its 2007 traces, which the
+GEOFON data centre serves. `download_traces` accepts one client per network
+(`by_network`) to request them there. The `data/fdsn/` copy was fetched that
+way.
 
-La sección de abajo ordena las trazas por distancia, normaliza cada una por su
-máximo y mide el tiempo desde el origen del sismo. La forma de onda llega en
-cuentas del digitalizador, sin quitar la respuesta del instrumento.
+The record section below sorts the traces by distance, normalises each by its
+maximum and measures time from the earthquake's origin. The waveforms are in
+digitiser counts, with the instrument response still in them.
 
 ```python hidden
-seccion = []
-for tr in trazas:
-    ch = inventario.select(network=tr.stats.network, station=tr.stats.station)[0][0][0]
-    gcarc, az, baz, _dist = fdsn.distancia(ch)
-    seccion.append((gcarc, tr))
-seccion.sort(key=lambda par: par[0])
+section = []
+for tr in traces:
+    ch = inventory.select(network=tr.stats.network, station=tr.stats.station)[0][0][0]
+    gcarc, az, baz, _dist = fdsn.distance(ch)
+    section.append((gcarc, tr))
+section.sort(key=lambda pair: pair[0])
 ts, ys, gs = [], [], []
-for i, (gcarc, tr) in enumerate(seccion):
-    t = tr.times() + float(tr.stats.starttime - ORIGEN)
+for i, (gcarc, tr) in enumerate(section):
+    t = tr.times() + float(tr.stats.starttime - ORIGIN)
     ts.append(t)
     ys.append(i + 0.45 * tr.data / abs(tr.data).max())
     gs.append(np.full(t.size, i))
@@ -182,85 +179,85 @@ P.figure(
         tip=False,
     ),
     P.text(
-        x=[0] * len(seccion),
-        y=list(range(len(seccion))),
-        text=[f"{tr.id} {gcarc:.1f}°" for gcarc, tr in seccion],
+        x=[0] * len(section),
+        y=list(range(len(section))),
+        text=[f"{tr.id} {gcarc:.1f}°" for gcarc, tr in section],
         textAnchor="start",
         dx=6,
         fontSize=11,
     ),
-    title="Pisco 2007, BHZ, ordenado por distancia",
-    x={"label": "tiempo desde el origen (s)", "domain": [250, 1600]},
-    y={"axis": None, "domain": [-1, len(seccion)]},
+    title="Pisco 2007, BHZ, sorted by distance",
+    x={"label": "time since origin (s)", "domain": [250, 1600]},
+    y={"axis": None, "domain": [-1, len(section)]},
     grid=True,
     height=600,
     digits=4,
 )
 ```
 
-## De miniSEED a SAC
+## From miniSEED to SAC
 
-SAC es el formato del software Seismic Analysis Code: una cabecera binaria fija
-seguida de la serie temporal. El miniSEED ya trae la serie y su tasa de
-muestreo; lo que falta lo aportan el StationXML (posición del sensor y
-sensibilidad) y el evento (hipocentro y tiempo origen). `tr.write` con
-`format="SAC"` escribe el archivo una vez lleno `tr.stats.sac`.
+SAC is the format of the Seismic Analysis Code software: a fixed binary header
+followed by the time series. The miniSEED already carries the series and its
+sampling rate. The StationXML supplies the sensor position and sensitivity, and
+the event supplies the hypocentre and origin time. `tr.write` with
+`format="SAC"` writes the file once `tr.stats.sac` is filled.
 
 ```python
-def escribir_sac(tr, canal, destino):
-    gcarc, az, baz, dist = fdsn.distancia(canal)
+def write_sac(tr, channel, target):
+    gcarc, az, baz, dist = fdsn.distance(channel)
     tr.stats.sac = {
-        # La estación, del StationXML.
-        "stla": canal.latitude,
-        "stlo": canal.longitude,
-        "stel": canal.elevation,
-        "stdp": canal.depth,
-        "cmpaz": canal.azimuth,
-        "cmpinc": canal.dip,
-        "kinst": canal.sensor.description,
-        "scale": canal.response.instrument_sensitivity.value,
-        # El evento.
-        "evla": fdsn.EVENTO["evla"],
-        "evlo": fdsn.EVENTO["evlo"],
-        "evdp": fdsn.EVENTO["evdp"],
-        "kevnm": fdsn.EVENTO["nombre"],
-        "o": float(ORIGEN - tr.stats.starttime),
-        # Distancia y acimutes, calculados.
+        # The station, from the StationXML.
+        "stla": channel.latitude,
+        "stlo": channel.longitude,
+        "stel": channel.elevation,
+        "stdp": channel.depth,
+        "cmpaz": channel.azimuth,
+        "cmpinc": channel.dip,
+        "kinst": channel.sensor.description,
+        "scale": channel.response.instrument_sensitivity.value,
+        # The event.
+        "evla": fdsn.EVENT["evla"],
+        "evlo": fdsn.EVENT["evlo"],
+        "evdp": fdsn.EVENT["evdp"],
+        "kevnm": fdsn.EVENT["name"],
+        "o": float(ORIGIN - tr.stats.starttime),
+        # Distance and azimuths, computed.
         "gcarc": gcarc,
         "az": az,
         "baz": baz,
         "dist": dist,
     }
-    ruta = destino / f"{tr.id}.{tr.stats.starttime.strftime('%Y.%j.%H%M%S')}.SAC"
-    tr.write(str(ruta), format="SAC")
-    return ruta
+    path = target / f"{tr.id}.{tr.stats.starttime.strftime('%Y.%j.%H%M%S')}.SAC"
+    tr.write(str(path), format="SAC")
+    return path
 
 
-salida = Path(tempfile.mkdtemp())
-escritos = [
-    escribir_sac(
+output = Path(tempfile.mkdtemp())
+written = [
+    write_sac(
         tr,
-        inventario.select(network=tr.stats.network, station=tr.stats.station)[0][0][0],
-        salida,
+        inventory.select(network=tr.stats.network, station=tr.stats.station)[0][0][0],
+        output,
     )
-    for tr in trazas
+    for tr in traces
 ]
 ```
 
-Tres campos merecen una nota:
+Three fields need a note:
 
-- `o` es el tiempo origen del evento, en segundos desde la hora de referencia
-  del archivo. Con él el tiempo de la serie se reexpresa desde el origen del
-  sismo, como en la figura de arriba.
-- `scale` es la sensibilidad del instrumento, en cuentas por unidad física. La
-  serie sigue en cuentas: quitar la respuesta exige los polos y ceros del
-  StationXML, que el archivo SAC no guarda.
-- `kinst` nombra el instrumento; la cabecera lo corta a ocho caracteres.
+- `o` is the event's origin time, in seconds from the file's reference time.
+  With it, the series' time can be expressed from the earthquake's origin, as in
+  the figure above.
+- `scale` is the instrument sensitivity, in counts per physical unit. The series
+  stays in counts: removing the response needs the poles and zeros of the
+  StationXML, which the SAC file does not store.
+- `kinst` names the instrument. The header truncates it to eight characters.
 
 ```python hidden
-leidos = [read(p)[0] for p in escritos]
-tabla(
-    ["archivo", "distancia (°)", "o (s)", "evdp (km)", "scale", "kinst"],
+records = [read(p)[0] for p in written]
+table(
+    ["file", "distance (°)", "o (s)", "evdp (km)", "scale", "kinst"],
     [
         [
             p.name,
@@ -270,44 +267,43 @@ tabla(
             f"{tr.stats.sac['scale']:.3g}",
             tr.stats.sac["kinst"],
         ]
-        for p, tr in zip(escritos, leidos, strict=True)
+        for p, tr in zip(written, records, strict=True)
     ],
 )
 ```
 
-## Comprobación contra el conjunto guardado
+## Check against the stored set
 
-Los archivos BHZ de `data/sac/` son los que el siguiente artículo procesa. Para
-IU.TUC el registro recién escrito y el guardado comparten muestras y cabecera.
+The BHZ files in `data/sac/` are the ones the next article processes. For
+IU.TUC, the record written here and the stored one share samples and header.
 
 ```python hidden
-referencia = read(DATOS / "sac" / "IU.TUC.00.BHZ.M.2007.227.234933.SAC")[0]
-nuevo = [tr for tr in leidos if tr.stats.station == "TUC"][0]
-desfase = round(
-    float(nuevo.stats.starttime - referencia.stats.starttime)
-    * referencia.stats.sampling_rate
+reference = read(DATA / "sac" / "IU.TUC.00.BHZ.M.2007.227.234933.SAC")[0]
+new = [tr for tr in records if tr.stats.station == "TUC"][0]
+offset = round(
+    float(new.stats.starttime - reference.stats.starttime)
+    * reference.stats.sampling_rate
 )
-n = nuevo.stats.npts
-muestras_iguales = bool(
+n = new.stats.npts
+same_samples = bool(
     np.array_equal(
-        referencia.data[desfase : desfase + n].astype(np.int64),
-        nuevo.data.astype(np.int64),
+        reference.data[offset : offset + n].astype(np.int64),
+        new.data.astype(np.int64),
     )
 )
 md(
     f"""
-    La ventana descargada aquí empieza {desfase} muestras después de la del
-    archivo guardado, pero las {n} muestras del tramo común
-    {"coinciden una a una" if muestras_iguales else "difieren"}
-    y ambas cabeceras fijan el mismo instante de origen
-    ({ORIGEN.strftime("%H:%M:%S")} UTC). La distancia sale
-    {nuevo.stats.sac["gcarc"]:.2f}° frente a
-    {referencia.stats.sac["gcarc"]:.2f}° del guardado: el archivo viejo la
-    calculó con otra geodesia, una diferencia que no cambia la onda.
+    The window downloaded here starts {offset} samples after the stored file's
+    window, but the {n} samples they share
+    {"match one for one" if same_samples else "differ"}
+    and both headers set the same origin time
+    ({ORIGIN.strftime("%H:%M:%S")} UTC). The distance is
+    {new.stats.sac["gcarc"]:.2f}° against {reference.stats.sac["gcarc"]:.2f}°
+    in the stored file. The old file computed it with a different geodesy, a
+    difference that does not change the waveform.
     """
 )
 ```
 
-De aquí en adelante el conjunto se procesa en
-[Registros SAC con ObsPy](../sac-processing/): quita la tendencia, filtra, pica
-la onda P con STA/LTA y calcula espectros.
+[SAC records with ObsPy](../sac-processing/) processes the set from here: it
+removes the trend, filters, picks the P wave with STA/LTA and computes spectra.
