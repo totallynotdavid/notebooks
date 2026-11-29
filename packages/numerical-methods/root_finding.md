@@ -6,7 +6,7 @@ from quire import md
 from quire import plot as P
 ```
 
-# Root finding
+# Solving nonlinear equations
 
 A root of $f$ is a point $x^\ast$ with $f(x^\ast)=0$. Most equations have no
 closed-form solution, so a program finds a root by iteration: it starts from a

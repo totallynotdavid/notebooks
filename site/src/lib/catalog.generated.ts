@@ -108,13 +108,13 @@ export const topics: Topic[] = [
     "summary": "Systems with many particles, studied by random sampling and by integrating every particle's motion.",
     "notebooks": [
       {
-        "title": "The volume of a hypersphere",
+        "title": "The volume of a hypersphere in n dimensions",
         "summary": "Estimating the volume of a ball in n dimensions by throwing random points, and why almost every point misses once n grows past ten.",
         "slug": "statistical-physics/hypersphere-volume",
         "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/statistical-physics/hypersphere_volume.md"
       },
       {
-        "title": "The 3D Ising model",
+        "title": "The Ising model in three dimensions",
         "summary": "A magnet as a lattice of spins sampled with Metropolis: magnetisation, energy and susceptibility across the transition, and how the Binder cumulant locates the critical temperature.",
         "slug": "statistical-physics/ising-model",
         "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/statistical-physics/ising_model.md"
@@ -151,13 +151,13 @@ export const topics: Topic[] = [
         "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/earth_engine_peru.md"
       },
       {
-        "title": "Reading a Landsat scene with rasterio",
+        "title": "Reading a Landsat raster with rasterio",
         "summary": "What a Landsat raster file holds: its metadata and bands, and how to mask the pixels that carry no data.",
         "slug": "remote-sensing/landsat-rasterio",
         "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/landsat_rasterio.md"
       },
       {
-        "title": "Atmospheric correction of GaoFen-1",
+        "title": "Atmospheric correction of a GaoFen-1 image with 6S",
         "summary": "Turning raw GaoFen-1 satellite counts into surface reflectance by removing the atmosphere's contribution with 6S.",
         "slug": "remote-sensing/gaofen1-atmospheric-correction",
         "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/gaofen1/atmospheric_correction.md"
@@ -177,13 +177,13 @@ export const topics: Topic[] = [
       },
       {
         "title": "Processing SAC records with ObsPy",
-        "summary": "The 2007 Pisco earthquake seen by many stations: a record section by distance, the spectrum of each trace, and automatic P-wave picking with STA/LTA.",
+        "summary": "The 2007 Pisco earthquake seen by many stations: a record section by distance, automatic P-wave picking with STA/LTA checked against travel times, and amplitude spectra at three distances.",
         "slug": "geophysics/sac-processing",
         "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/sac_processing.md"
       },
       {
         "title": "From fault slip to tsunami",
-        "summary": "How the 2007 Pisco earthquake lifted the seafloor, computed with the Okada model, and the sea surface that uplift raises once the water column smooths it.",
+        "summary": "How the 2007 Pisco earthquake lifted the sea floor, computed with the Okada model, and the sea surface that uplift raises once the water column smooths it.",
         "slug": "geophysics/fault-to-tsunami",
         "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/fault_to_tsunami.md"
       },

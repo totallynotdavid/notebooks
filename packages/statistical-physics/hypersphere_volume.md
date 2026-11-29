@@ -7,7 +7,7 @@ from quire import md, parameter
 from quire import plot as P
 ```
 
-# Volume of the hypersphere in $n$ dimensions
+# Volume of a hypersphere in $n$ dimensions
 
 The unit ball $B_n=\{x\in\mathbb{R}^n:\|x\|\le 1\}$ has a known closed-form
 volume. This page estimates it with rejection

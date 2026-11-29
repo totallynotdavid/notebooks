@@ -11,7 +11,7 @@ DATA = json.loads(
 )
 ```
 
-# Earth Engine in Peru
+# Earth Engine over Peru
 
 This article compares Lima, Cusco and Iquitos with three Google Earth Engine
 products: SRTM elevation, MODIS MCD12Q1 land cover and MODIS MOD11A1 land

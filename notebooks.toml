@@ -81,13 +81,13 @@ summary = "Systems with many particles, studied by random sampling and by integr
 
 [[topics.notebooks]]
 id = "hypersphere-volume"
-title = "The volume of a hypersphere"
+title = "The volume of a hypersphere in n dimensions"
 file = "hypersphere_volume.md"
 summary = "Estimating the volume of a ball in n dimensions by throwing random points, and why almost every point misses once n grows past ten."
 
 [[topics.notebooks]]
 id = "ising-model"
-title = "The 3D Ising model"
+title = "The Ising model in three dimensions"
 file = "ising_model.md"
 summary = "A magnet as a lattice of spins sampled with Metropolis: magnetisation, energy and susceptibility across the transition, and how the Binder cumulant locates the critical temperature."
 
@@ -122,13 +122,13 @@ summary = "Elevation, land cover and land surface temperature for Lima, Cusco an
 
 [[topics.notebooks]]
 id = "landsat-rasterio"
-title = "Reading a Landsat scene with rasterio"
+title = "Reading a Landsat raster with rasterio"
 file = "landsat_rasterio.md"
 summary = "What a Landsat raster file holds: its metadata and bands, and how to mask the pixels that carry no data."
 
 [[topics.notebooks]]
 id = "gaofen1-atmospheric-correction"
-title = "Atmospheric correction of GaoFen-1"
+title = "Atmospheric correction of a GaoFen-1 image with 6S"
 file = "gaofen1/atmospheric_correction.md"
 summary = "Turning raw GaoFen-1 satellite counts into surface reflectance by removing the atmosphere's contribution with 6S."
 
@@ -147,13 +147,13 @@ summary = "How to request station metadata and waveforms of the 2007 Pisco earth
 id = "sac-processing"
 title = "Processing SAC records with ObsPy"
 file = "sac_processing.md"
-summary = "The 2007 Pisco earthquake seen by many stations: a record section by distance, the spectrum of each trace, and automatic P-wave picking with STA/LTA."
+summary = "The 2007 Pisco earthquake seen by many stations: a record section by distance, automatic P-wave picking with STA/LTA checked against travel times, and amplitude spectra at three distances."
 
 [[topics.notebooks]]
 id = "fault-to-tsunami"
 title = "From fault slip to tsunami"
 file = "fault_to_tsunami.md"
-summary = "How the 2007 Pisco earthquake lifted the seafloor, computed with the Okada model, and the sea surface that uplift raises once the water column smooths it."
+summary = "How the 2007 Pisco earthquake lifted the sea floor, computed with the Okada model, and the sea surface that uplift raises once the water column smooths it."
 
 [[topics.notebooks]]
 id = "ancash-landslides"

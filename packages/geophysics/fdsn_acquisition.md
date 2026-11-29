@@ -22,12 +22,12 @@ client = fdsn.ArchiveClient(DATA / "fdsn")
 warnings.filterwarnings("ignore", message="Sample spacing read from SAC file")
 ```
 
-# Acquiring seismic records
+# Downloading seismic records
 
 Teleseismic body-wave analysis starts with two things per station: the recorded
 waveform and the metadata that interpret it. This article fetches both for the
 Pisco earthquake of 15 August 2007 (Mw 8.0) and writes the records as SAC files.
-[SAC records with ObsPy](../sac-processing/) processes them.
+[Processing SAC records with ObsPy](../sac-processing/) processes them.
 
 This used to take another tool chain. A script requested miniSEED and XML from
 the IRIS HTTP APIs, the Java program `stationxml-seed-converter` wrote a
@@ -305,5 +305,6 @@ md(
 )
 ```
 
-[SAC records with ObsPy](../sac-processing/) processes the set from here: it
-removes the trend, filters, picks the P wave with STA/LTA and computes spectra.
+[Processing SAC records with ObsPy](../sac-processing/) processes the set from
+here: it removes the trend, filters, picks the P wave with STA/LTA and computes
+spectra.

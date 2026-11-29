@@ -61,7 +61,7 @@ def diverging(limit, label, scheme="RdBu"):
     }
 ```
 
-# Initial condition of a tsunami
+# From fault slip to tsunami
 
 A subduction earthquake lifts and drops the sea floor as it ruptures. That
 motion pushes the water column and sets the tsunami's initial condition. Here

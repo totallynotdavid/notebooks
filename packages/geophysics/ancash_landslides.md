@@ -17,10 +17,12 @@ def wrap(text, width=34):
     return textwrap.fill(text, width)
 ```
 
-# Mass movements in Áncash
+# Landslides in Áncash
 
-This article uses the national inventory of geological hazards kept by INGEMMET,
-Peru's geological survey, to answer three questions about the Áncash region:
+Geologists call landslides, rock falls and debris flows _mass movements_: rock,
+soil or debris moving downslope under gravity. This article uses the national
+inventory of geological hazards kept by INGEMMET, Peru's geological survey, to
+answer three questions about the Áncash region:
 
 - which mass movements have been recorded, and how often;
 - which provinces hold the most records;
