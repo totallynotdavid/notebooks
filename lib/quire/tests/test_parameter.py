@@ -13,8 +13,8 @@ ARTICLE = """\
 ```python
 from quire import md, parameter, plot as P
 
-n = parameter("n", [2, 4, 8], value=4, format="{} nodos")
-md(f"Con $n = {n:d}$ hay {n}, {n.each(lambda k: k * k)} y {n.each(lambda k: k * k)}.")
+n = parameter("n", [2, 4, 8], value=4, format="{} nodes")
+md(f"With $n = {n:d}$ there are {n}, {n.each(lambda k: k * k)} and {n.each(lambda k: k * k)}.")
 ```
 
 ```python
@@ -34,7 +34,7 @@ class ArticleParameterTest(unittest.TestCase):
         article = build(ARTICLE)
         self.assertEqual(
             article["parameters"],
-            [{"name": "n", "labels": ["2 nodos", "4 nodos", "8 nodos"], "start": 1}],
+            [{"name": "n", "labels": ["2 nodes", "4 nodes", "8 nodes"], "start": 1}],
         )
         self.assertEqual(
             article["values"],
@@ -42,7 +42,7 @@ class ArticleParameterTest(unittest.TestCase):
                 {"parameter": 0, "text": ["2", "4", "8"], "input": True},
                 {
                     "parameter": 0,
-                    "text": ["2 nodos", "4 nodos", "8 nodos"],
+                    "text": ["2 nodes", "4 nodes", "8 nodes"],
                     "input": True,
                 },
                 {"parameter": 0, "text": ["4", "16", "64"], "input": False},
@@ -51,7 +51,7 @@ class ArticleParameterTest(unittest.TestCase):
         [prose], [figure] = (block["outputs"] for block in article["blocks"])
         # The same text twice is one value; each shows the start until the page runs.
         self.assertIn(
-            r"Con $n = \qv{0}{4}$ hay \qv{1}{4 nodos}, \qv{2}{16} y \qv{2}{16}.",
+            r"With $n = \qv{0}{4}$ there are \qv{1}{4 nodes}, \qv{2}{16} and \qv{2}{16}.",
             prose["text"],
         )
         self.assertEqual(figure["frames"]["parameter"], 0)

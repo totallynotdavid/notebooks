@@ -161,15 +161,15 @@ figure with the parameter as `frames` shows the frame of the current value, with
 a slider under it instead of play.
 
 ```python
-grado = parameter("n", grados, value=14, format="{}")
+degree = parameter("n", degrees, value=14, format="{}")
 
 md(f"""
-Con $n = {grado}$ el error máximo es {grado.each(errores):.2g}.
+With $n = {degree}$ the largest error is {degree.each(errors):.2g}.
 """)
 
 P.figure(
-    P.line(x=malla, y=curvas),  # curvas has shape (len(grados), len(malla))
-    frames=grado,
+    P.line(x=grid, y=curves),  # curves has shape (len(degrees), len(grid))
+    frames=degree,
 )
 ```
 

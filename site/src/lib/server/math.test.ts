@@ -42,7 +42,7 @@ test("a formula without notes stays a plain block", () => {
 });
 
 test("a value in prose and in math names its entry and shows its text", () => {
-  const html = md.render("Con $n = \\qv{0}{14}$ el error es \\qv{1}{0.5}.\n");
+  const html = md.render("With $n = \\qv{0}{14}$ the error is \\qv{1}{0.5}.\n");
   expect(attributes(html, "data-qv")).toEqual(["0", "1"]);
   expect(html).toMatch(/data-qv="0"[^>]*>.*14.*<\/span>/);
   expect(html).toContain('<span data-qv="1">0.5</span>');
