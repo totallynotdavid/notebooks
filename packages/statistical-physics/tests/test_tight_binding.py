@@ -1,68 +1,66 @@
 import unittest
 
 import numpy as np
-from dinamica_molecular import tight_binding as tb
+from molecular_dynamics import tight_binding as tb
 
-P = tb.POTASIO
+P = tb.POTASSIUM
 ARGS = (P.a, P.xi, P.r0, P.p, P.q)
 
 
-def cumulo_irregular():
+def irregular_cluster():
     rng = np.random.default_rng(2)
-    return tb.simplex_regular(4, 4.4) + rng.normal(scale=0.15, size=(4, 3))
+    return tb.regular_simplex(4, 4.4) + rng.normal(scale=0.15, size=(4, 3))
 
 
-class Fuerzas(unittest.TestCase):
-    def test_fuerza_es_menos_el_gradiente_de_la_energia(self):
-        pos = cumulo_irregular()
-        _, f = tb.energia_y_fuerzas(pos, *ARGS)
+class Forces(unittest.TestCase):
+    def test_force_is_minus_the_energy_gradient(self):
+        pos = irregular_cluster()
+        _, f = tb.energy_and_forces(pos, *ARGS)
         h = 1e-5
         for i in range(4):
             for k in range(3):
-                mas, menos = pos.copy(), pos.copy()
-                mas[i, k] += h
-                menos[i, k] -= h
-                e_mas, _ = tb.energia_y_fuerzas(mas, *ARGS)
-                e_menos, _ = tb.energia_y_fuerzas(menos, *ARGS)
-                self.assertAlmostEqual(f[i, k], -(e_mas - e_menos) / (2 * h), places=7)
+                up, down = pos.copy(), pos.copy()
+                up[i, k] += h
+                down[i, k] -= h
+                e_up, _ = tb.energy_and_forces(up, *ARGS)
+                e_down, _ = tb.energy_and_forces(down, *ARGS)
+                self.assertAlmostEqual(f[i, k], -(e_up - e_down) / (2 * h), places=7)
 
-    def test_fuerza_total_nula(self):
-        _, f = tb.energia_y_fuerzas(cumulo_irregular(), *ARGS)
+    def test_total_force_is_zero(self):
+        _, f = tb.energy_and_forces(irregular_cluster(), *ARGS)
         np.testing.assert_allclose(f.sum(axis=0), 0.0, atol=1e-12)
 
 
-class Energia(unittest.TestCase):
-    def test_dimero_tiene_su_minimo_en_la_distancia_analitica(self):
-        # Para N = 2 el mínimo de A e^{-p x} - xi e^{-q x} cumple
-        # e^{-(p-q) x} = q xi / (p A), con x = r / r0 - 1.
+class Energy(unittest.TestCase):
+    def test_dimer_minimum_sits_at_the_analytical_distance(self):
+        # For N = 2 the minimum of A e^{-p x} - xi e^{-q x} satisfies
+        # e^{-(p-q) x} = q xi / (p A), with x = r / r0 - 1.
         x = -np.log(P.q * P.xi / (P.p * P.a)) / (P.p - P.q)
-        esperado = P.r0 * (1 + x)
+        expected = P.r0 * (1 + x)
         d = np.linspace(3.5, 5.0, 3001)
-        e = [tb.energia_por_atomo(tb.simplex_regular(2, r)) for r in d]
-        self.assertAlmostEqual(d[np.argmin(e)], esperado, delta=1e-3)
+        e = [tb.energy_per_atom(tb.regular_simplex(2, r)) for r in d]
+        self.assertAlmostEqual(d[np.argmin(e)], expected, delta=1e-3)
 
-    def test_mas_vecinos_ligan_mas_por_atomo(self):
-        # La raíz del segundo momento hace que el enlace crezca con la coordinación.
-        minimos = []
+    def test_more_neighbours_bind_more_per_atom(self):
+        # The second-moment square root makes bonding grow with coordination.
+        minima = []
         for n in (2, 3, 4):
             d = np.linspace(3.5, 5.5, 400)
-            minimos.append(
-                min(tb.energia_por_atomo(tb.simplex_regular(n, r)) for r in d)
-            )
-        self.assertGreater(minimos[0], minimos[1])
-        self.assertGreater(minimos[1], minimos[2])
+            minima.append(min(tb.energy_per_atom(tb.regular_simplex(n, r)) for r in d))
+        self.assertGreater(minima[0], minima[1])
+        self.assertGreater(minima[1], minima[2])
 
 
-class Dinamica(unittest.TestCase):
-    def test_energia_total_se_conserva_en_vibracion(self):
+class Dynamics(unittest.TestCase):
+    def test_total_energy_is_conserved_during_vibration(self):
         rng = np.random.default_rng(4)
-        pos = tb.simplex_regular(4, 4.3) + rng.normal(scale=0.1, size=(4, 3))
+        pos = tb.regular_simplex(4, 4.3) + rng.normal(scale=0.1, size=(4, 3))
         vel = rng.normal(scale=0.01, size=(4, 3))
         vel -= vel.mean(axis=0)
-        ke, pe = tb.integrar(pos, vel, dt=0.5, n_pasos=2000)
+        ke, pe = tb.integrate(pos, vel, dt=0.5, n_steps=2000)
         total = ke + pe
         self.assertLess(np.max(np.abs(total - total[0])), 1e-4)  # eV
-        self.assertGreater(np.ptp(pe), 10 * 1e-4)  # el cúmulo sí vibra
+        self.assertGreater(np.ptp(pe), 10 * 1e-4)  # the cluster does vibrate
 
 
 if __name__ == "__main__":

@@ -26,19 +26,19 @@ class HypersphereTest(unittest.TestCase):
 
     def test_monte_carlo_agrees_with_the_exact_formula(self):
         d = self.defs
-        measured = d["aciertos"] > 0
-        z = np.abs(d["estimado"] - d["exacto"])[measured] / d["sigma"][measured]
+        measured = d["hits"] > 0
+        z = np.abs(d["estimate"] - d["exact"])[measured] / d["sigma"][measured]
         self.assertLess(z.max(), 5.0)
 
     def test_exact_volume_peaks_at_five_dimensions(self):
-        self.assertEqual(self.defs["n_pico"], 5)
-        self.assertAlmostEqual(self.defs["exacto"][4], 8 * np.pi**2 / 15)
+        self.assertEqual(self.defs["n_peak"], 5)
+        self.assertAlmostEqual(self.defs["exact"][4], 8 * np.pi**2 / 15)
 
     def test_acceptance_rate_collapses_and_runs_out_of_hits(self):
         d = self.defs
-        self.assertTrue(np.all(np.diff(d["tasa"][4:]) < 0))
-        self.assertEqual(d["aciertos"][-1], 0)
-        self.assertEqual(d["estimado"][-1], 0.0)
+        self.assertTrue(np.all(np.diff(d["rate"][4:]) < 0))
+        self.assertEqual(d["hits"][-1], 0)
+        self.assertEqual(d["estimate"][-1], 0.0)
 
 
 class IsingTest(unittest.TestCase):
@@ -49,21 +49,21 @@ class IsingTest(unittest.TestCase):
     def test_running_energy_matches_the_final_lattice(self):
         rng = np.random.default_rng(3)
         spins = rng.choice(np.array([-1, 1], dtype=np.int8), size=(6, 6, 6))
-        e, m = self.defs["simular"](spins, 1 / 4.0, 50)
+        e, m = self.defs["simulate"](spins, 1 / 4.0, 50)
         s = spins.astype(np.int64)
         energy = -sum((s * np.roll(s, 1, axis=a)).sum() for a in range(3))
         self.assertAlmostEqual(e[-1], energy / 6**3)
         self.assertAlmostEqual(m[-1], s.sum() / 6**3)
 
     def test_binder_cumulant_goes_from_ordered_to_disordered_limit(self):
-        temperatures = self.defs["TEMPERATURAS"]
+        temperatures = self.defs["TEMPERATURES"]
         for u4 in (o["U4"].mean(axis=1) for o in self.defs["observables"].values()):
             self.assertAlmostEqual(u4[temperatures.argmin()], 2 / 3, delta=0.01)
             self.assertLess(u4[temperatures.argmax()], 0.3)
 
     def test_binder_crossings_bracket_the_critical_temperature_from_below(self):
         tc = 1 / self.defs["BETA_HASENBUSCH"]
-        for crossing, _ in self.defs["cruces"].values():
+        for crossing, _ in self.defs["crossings"].values():
             self.assertGreater(crossing, tc - 0.3)
             self.assertLess(crossing, tc)
 
