@@ -4,13 +4,12 @@ from quire import md, parameter
 from quire import plot as P
 ```
 
-# Péndulo doble
+# Double pendulum
 
-Dos masas $m_1, m_2$ cuelgan de varillas rígidas de longitud $\ell_1, \ell_2$.
-Los ángulos $(\theta_1,\theta_2)$ medidos desde la vertical y sus velocidades
-$(\omega_1,\omega_2)$ forman el estado
-$y=(\theta_1,\omega_1,\theta_2,\omega_2)$. Con $\delta=\theta_1-\theta_2$, las
-ecuaciones de Lagrange dan
+Two masses $m_1, m_2$ hang from rigid rods of length $\ell_1, \ell_2$. The
+angles $(\theta_1,\theta_2)$ measured from the vertical and their velocities
+$(\omega_1,\omega_2)$ form the state $y=(\theta_1,\omega_1,\theta_2,\omega_2)$.
+With $\delta=\theta_1-\theta_2$, Lagrange's equations give
 
 $$
 \dot\omega_1 = \frac{N_1}{\ell_1 D},
@@ -18,7 +17,7 @@ $$
 \dot\omega_2 = \frac{N_2}{\ell_2 D},
 $$
 
-con
+with
 
 $$
 \begin{aligned}
@@ -31,7 +30,7 @@ N_2 &= 2\sin\delta\,\bigl(\omega_1^2\ell_1(m_1+m_2)\\
 \end{aligned}
 $$
 
-No hay disipación, así que la energía
+There is no dissipation, so the energy
 
 $$
 \begin{aligned}
@@ -42,10 +41,10 @@ E ={}& \tfrac12(m_1+m_2)\ell_1^2\omega_1^2 + \tfrac12 m_2\ell_2^2\omega_2^2\\
 \end{aligned}
 $$
 
-es constante. La página usa esa constante para comparar dos integradores, y
-después mide con el mejor de ellos una propiedad que el
-[péndulo simple](../simple-pendulum/) no tiene: dos movimientos que empiezan
-casi iguales se separan exponencialmente rápido.
+is constant. This page uses that constant to compare two integrators. With the
+better one it then measures a property the
+[simple pendulum](../simple-pendulum/) lacks: two motions that start almost
+equal separate exponentially fast. That sensitivity is called chaos.
 
 ```python
 M1, M2, L1, L2, G = 1.0, 2.0, 1.0, 1.0, 9.81
@@ -84,17 +83,17 @@ def energy(y):
     return kinetic + potential
 ```
 
-## Dos integradores
+## Two integrators
 
-Euler explícito avanza con la pendiente al inicio del paso:
+Explicit Euler advances with the slope at the start of the step:
 
 $$
 y_{n+1} = y_n + \Delta t\,f(y_n).
 $$
 
-RK4, definido en el [péndulo simple](../simple-pendulum/), evalúa la pendiente
-cuatro veces dentro del paso y las promedia. El error global de Euler es
-$O(\Delta t)$ y el de RK4 es $O(\Delta t^4)$.
+RK4, defined in the [simple pendulum](../simple-pendulum/), evaluates the slope
+four times within the step and averages them. The global error of Euler is
+$O(\Delta t)$ and that of RK4 is $O(\Delta t^4)$.
 
 ```python
 def step_euler(y, dt):
@@ -110,7 +109,7 @@ def step_rk4(y, dt):
 
 
 def integrate(step, y0, dt, nsteps):
-    """El estado en los instantes 0, dt, ..., nsteps*dt."""
+    """The state at the instants 0, dt, ..., nsteps*dt."""
     y = np.empty((nsteps + 1, 4))
     y[0] = y0
     for i in range(nsteps):
@@ -118,25 +117,25 @@ def integrate(step, y0, dt, nsteps):
     return y
 
 
-def posiciones(y):
-    """Posiciones (x1, y1, x2, y2) de las dos masas."""
+def positions(y):
+    """Positions (x1, y1, x2, y2) of the two masses."""
     x1, y1 = L1 * np.sin(y[..., 0]), -L1 * np.cos(y[..., 0])
     return x1, y1, x1 + L2 * np.sin(y[..., 2]), y1 - L2 * np.cos(y[..., 2])
 ```
 
-## Trayectoria con RK4
+## Trajectory with RK4
 
-Con $\Delta t=0.01$ s durante 2500 pasos (25 s) RK4 sigue el movimiento.
+With $\Delta t=0.01$ s over 2500 steps (25 s), RK4 follows the motion.
 
 ```python
-dt_fino, pasos_fino = 0.01, 2500
-tray_rk4 = integrate(step_rk4, Y0, dt_fino, pasos_fino)
-t_fino = np.arange(pasos_fino + 1) * dt_fino
-x1, y1, x2, y2 = posiciones(tray_rk4)
+dt_fine, steps_fine = 0.01, 2500
+rk4_path = integrate(step_rk4, Y0, dt_fine, steps_fine)
+t_fine = np.arange(steps_fine + 1) * dt_fine
+x1, y1, x2, y2 = positions(rk4_path)
 
 P.grid(
     P.figure(
-        P.line(x=x2, y=y2, series="masa 2", strokeWidth=0.8),
+        P.line(x=x2, y=y2, series="mass 2", strokeWidth=0.8),
         P.link(
             x1=[0, x1[-1]],
             y1=[0, y1[-1]],
@@ -146,60 +145,60 @@ P.grid(
             strokeWidth=2,
         ),
         P.dot(x=[0, x1[-1], x2[-1]], y=[0, y1[-1], y2[-1]], r=4, fill="currentColor"),
-        title="Camino de la masa 2 y configuración final",
+        title="Path of mass 2 and final configuration",
         x={"label": "x [m]", "domain": [-2, 2]},
         y={"label": "y [m]", "domain": [-2, 1]},
         aspectRatio=1,
         grid=True,
     ),
     P.figure(
-        P.line(x=t_fino, y=tray_rk4[:, 0], series="θ₁(t)"),
-        P.line(x=t_fino, y=tray_rk4[:, 2], series="θ₂(t)"),
-        title="Evolución angular (RK4)",
+        P.line(x=t_fine, y=rk4_path[:, 0], series="θ₁(t)"),
+        P.line(x=t_fine, y=rk4_path[:, 2], series="θ₂(t)"),
+        title="Angles over time (RK4)",
         x={"label": "t [s]"},
-        y={"label": "ángulo [rad]"},
+        y={"label": "angle [rad]"},
         color={"legend": True},
         grid=True,
     ),
 )
 ```
 
-## Deriva de la energía
+## Energy drift
 
-Integramos las mismas condiciones iniciales con tres configuraciones y medimos
-$|E(t)-E(0)|$:
+The same initial conditions are integrated in three set-ups, and $|E(t)-E(0)|$
+is measured:
 
-- RK4 con $\Delta t=0.01$ s y 2500 pasos.
-- RK4 con $\Delta t=0.05$ s y 10 000 pasos (500 s).
-- Euler con $\Delta t=0.01$ s y 2500 pasos.
+- RK4 with $\Delta t=0.01$ s and 2500 steps.
+- RK4 with $\Delta t=0.05$ s and 10 000 steps (500 s).
+- Euler with $\Delta t=0.01$ s and 2500 steps.
 
 ```python
-dt_grueso, pasos_grueso = 0.05, 10_000
-tray_rk4_grueso = integrate(step_rk4, Y0, dt_grueso, pasos_grueso)
-tray_euler = integrate(step_euler, Y0, dt_fino, pasos_fino)
-t_grueso = np.arange(pasos_grueso + 1) * dt_grueso
+dt_coarse, steps_coarse = 0.05, 10_000
+rk4_coarse_path = integrate(step_rk4, Y0, dt_coarse, steps_coarse)
+euler_path = integrate(step_euler, Y0, dt_fine, steps_fine)
+t_coarse = np.arange(steps_coarse + 1) * dt_coarse
 
-deriva_rk4 = np.abs(energy(tray_rk4) - energy(Y0))
-deriva_rk4_grueso = np.abs(energy(tray_rk4_grueso) - energy(Y0))
-deriva_euler = np.abs(energy(tray_euler) - energy(Y0))
+rk4_drift = np.abs(energy(rk4_path) - energy(Y0))
+rk4_coarse_drift = np.abs(energy(rk4_coarse_path) - energy(Y0))
+euler_drift = np.abs(energy(euler_path) - energy(Y0))
 
 md(
     rf"""
-    | integrador | $\Delta t$ [s] | pasos | $\max\,\lvert E-E_0\rvert$ [J] |
+    | integrator | $\Delta t$ [s] | steps | $\max\,\lvert E-E_0\rvert$ [J] |
     |---|---:|---:|---:|
-    | RK4 | {dt_fino} | {pasos_fino} | {deriva_rk4.max():.1e} |
-    | RK4 | {dt_grueso} | {pasos_grueso} | {deriva_rk4_grueso.max():.1f} |
-    | Euler | {dt_fino} | {pasos_fino} | {deriva_euler.max():.0f} |
+    | RK4 | {dt_fine} | {steps_fine} | {rk4_drift.max():.1e} |
+    | RK4 | {dt_coarse} | {steps_coarse} | {rk4_coarse_drift.max():.1f} |
+    | Euler | {dt_fine} | {steps_fine} | {euler_drift.max():.0f} |
     """
 )
 ```
 
 ```python
 P.figure(
-    P.line(x=t_fino[1:], y=deriva_euler[1:], series="Euler, Δt = 0.01"),
-    P.line(x=t_grueso[1:], y=deriva_rk4_grueso[1:], series="RK4, Δt = 0.05"),
-    P.line(x=t_fino[1:], y=deriva_rk4[1:], series="RK4, Δt = 0.01"),
-    title="Deriva de la energía total",
+    P.line(x=t_fine[1:], y=euler_drift[1:], series="Euler, Δt = 0.01"),
+    P.line(x=t_coarse[1:], y=rk4_coarse_drift[1:], series="RK4, Δt = 0.05"),
+    P.line(x=t_fine[1:], y=rk4_drift[1:], series="RK4, Δt = 0.01"),
+    title="Drift of the total energy",
     x={"label": "t [s]"},
     y={"label": "|E(t) − E(0)| [J]", "type": "log"},
     color={"legend": True},
@@ -209,73 +208,72 @@ P.figure(
 
 ```python hidden
 E0 = energy(Y0)
-euler_1s = deriva_euler[np.searchsorted(t_fino, 1.0)]
-grueso_100s = deriva_rk4_grueso[np.searchsorted(t_grueso, 100.0)]
+euler_1s = euler_drift[np.searchsorted(t_fine, 1.0)]
+coarse_100s = rk4_coarse_drift[np.searchsorted(t_coarse, 100.0)]
 md(
     rf"""
-    La energía inicial es $E_0 = {E0:.1f}$ J. Euler suma energía desde el primer
-    paso: la deriva es de {euler_1s:.1f} J tras un segundo y llega a
-    {deriva_euler.max() / abs(E0):.0f} veces $\lvert E_0\rvert$ a los 25 s, así
-    que su trayectoria deja de representar al péndulo. RK4 con el paso fino
-    conserva $E$ a {deriva_rk4.max():.1e} J. Con un paso cinco veces mayor la
-    deriva es de {grueso_100s:.1f} J a los 100 s y de
-    {deriva_rk4_grueso.max():.1f} J a los 500 s. RK4 no es simpléctico, su error
-    de energía crece con el tiempo, y el paso se elige según el tiempo que se
-    quiere simular.
+    The initial energy is $E_0 = {E0:.1f}$ J. Euler adds energy from the first
+    step: the drift is {euler_1s:.1f} J after one second and reaches
+    {euler_drift.max() / abs(E0):.0f} times $\lvert E_0\rvert$ at 25 s, so its
+    trajectory no longer represents the pendulum. RK4 with the fine step
+    conserves $E$ to {rk4_drift.max():.1e} J. With a step five times larger the
+    drift is {coarse_100s:.1f} J at 100 s and {rk4_coarse_drift.max():.1f} J at
+    500 s. RK4 is not symplectic and its energy error grows with time, so the
+    step is chosen by how long the simulation must run.
     """
 )
 ```
 
-## Exponente de Lyapunov máximo
+## Largest Lyapunov exponent
 
-El espacio de fases es el de los estados $y=(\theta_1,\omega_1,\theta_2,
-\omega_2)$, y la distancia entre dos estados es la euclídea entre esos cuatro
-números. Una trayectoria de referencia $y(t)$ y otra que empieza a $d_0=10^{-6}$
-de ella, desplazada en $\theta_1$, evolucionan juntas. Cuando la separación
-$d(t)$ crece como $d_0e^{\lambda t}$, $\lambda>0$ es el exponente de Lyapunov
-máximo. Para que $d$ no sature en el tamaño del espacio de fases, cada 10 pasos
-(0.1 s) se acerca la segunda trayectoria a la primera, sobre la misma dirección,
-hasta la distancia $d_0$. Skokos (2010, sec. 5) describe este procedimiento de
-dos órbitas vecinas como la forma original de calcular el exponente máximo;
-después se sustituyó por la evolución de un vector de desviación con las
-ecuaciones variacionales, que admite pasos mayores y no obliga a elegir $d_0$.
-El estimador es
+The phase space is the space of states $y=(\theta_1,\omega_1,\theta_2,
+\omega_2)$, and the distance between two states is the Euclidean distance
+between those four numbers. A reference trajectory $y(t)$ and a second one that
+starts $d_0=10^{-6}$ away from it, displaced in $\theta_1$, evolve side by side.
+When the separation $d(t)$ grows as $d_0e^{\lambda t}$, $\lambda>0$ is the
+largest Lyapunov exponent. To keep $d$ from saturating at the size of the phase
+space, every 10 steps (0.1 s) the second trajectory is pulled back towards the
+first, along the same direction, to the distance $d_0$. Skokos (2010, sec. 5)
+describes this two-orbit procedure as the original way of computing the largest
+exponent. It was later replaced by evolving a deviation vector with the
+variational equations, which allows larger steps and needs no choice of $d_0$.
+The estimator is
 
 $$
 \lambda(T) = \frac{1}{T}\sum_k \ln\frac{d_k}{d_0},
 $$
 
-donde $d_k$ es la separación justo antes de cada renormalización. Comparamos
-tres condiciones iniciales en reposo.
+where $d_k$ is the separation just before each renormalisation. Three initial
+conditions at rest are compared.
 
 ```python
 D0 = 1e-6
 
 
-def lyapunov(y0, dt=0.01, tiempo=100.0, cada=10):
-    """Estimador de Benettin de lambda_max y su valor acumulado en el tiempo."""
+def lyapunov(y0, dt=0.01, duration=100.0, every=10):
+    """Benettin estimator of lambda_max and its running value over time."""
     a = np.array(y0, dtype=float)
     b = a + np.array([D0, 0.0, 0.0, 0.0])
-    suma = 0.0
+    total = 0.0
     t_est, lam = [], []
-    for i in range(1, round(tiempo / dt) + 1):
+    for i in range(1, round(duration / dt) + 1):
         a = step_rk4(a, dt)
         b = step_rk4(b, dt)
-        if i % cada == 0:
+        if i % every == 0:
             d = np.linalg.norm(b - a)
-            suma += np.log(d / D0)
+            total += np.log(d / D0)
             b = a + (b - a) * (D0 / d)
             t_est.append(i * dt)
-            lam.append(suma / (i * dt))
+            lam.append(total / (i * dt))
     return np.array(t_est), np.array(lam)
 
 
-def separacion(y0, dt=0.01, tiempo=15.0):
-    """Distancia entre dos trayectorias sin renormalizar."""
+def separation(y0, dt=0.01, duration=15.0):
+    """Distance between two trajectories without renormalisation."""
     a = np.array(y0, dtype=float)
     b = a + np.array([D0, 0.0, 0.0, 0.0])
     t_sep, dist = [0.0], [D0]
-    for i in range(1, round(tiempo / dt) + 1):
+    for i in range(1, round(duration / dt) + 1):
         a = step_rk4(a, dt)
         b = step_rk4(b, dt)
         t_sep.append(i * dt)
@@ -283,53 +281,53 @@ def separacion(y0, dt=0.01, tiempo=15.0):
     return np.array(t_sep), np.array(dist)
 
 
-casos = {
-    "ángulos pequeños (0.1, 0.1)": np.array([0.1, 0.0, 0.1, 0.0]),
-    "moderado (1.2, 0.8)": Y0,
-    "grande (2.5, 2.0)": np.array([2.5, 0.0, 2.0, 0.0]),
+cases = {
+    "small angles (0.1, 0.1)": np.array([0.1, 0.0, 0.1, 0.0]),
+    "moderate (1.2, 0.8)": Y0,
+    "large (2.5, 2.0)": np.array([2.5, 0.0, 2.0, 0.0]),
 }
-lambdas = {nombre: lyapunov(y0) for nombre, y0 in casos.items()}
+lambdas = {name: lyapunov(y0) for name, y0 in cases.items()}
 
 md(
     "\n".join(
         [
             r"| $(\theta_1(0),\theta_2(0))$ [rad] | $\lambda_{\max}$ [1/s], $T=100$ s |",
             "|---|---:|",
-            *[f"| {nombre} | {lam[-1]:.2f} |" for nombre, (_, lam) in lambdas.items()],
+            *[f"| {name} | {lam[-1]:.2f} |" for name, (_, lam) in lambdas.items()],
         ]
     )
 )
 ```
 
 ```python
-t_sep, d_sep = separacion(casos["grande (2.5, 2.0)"])
-lam_grande = lambdas["grande (2.5, 2.0)"][1][-1]
+t_sep, d_sep = separation(cases["large (2.5, 2.0)"])
+lam_large = lambdas["large (2.5, 2.0)"][1][-1]
 
 P.grid(
     P.figure(
         P.ruleY([0]),
         *[
-            P.line(x=t, y=lam, series=nombre, clip=True)
-            for nombre, (t, lam) in lambdas.items()
+            P.line(x=t, y=lam, series=name, clip=True)
+            for name, (t, lam) in lambdas.items()
         ],
-        title="Convergencia del estimador de Benettin",
+        title="Convergence of the Benettin estimator",
         x={"label": "T [s]"},
         y={"label": "λ(T) [1/s]", "domain": [-0.5, 3]},
         color={"legend": True},
         grid=True,
     ),
     P.figure(
-        P.line(x=t_sep, y=d_sep, series="d(t) sin renormalizar"),
+        P.line(x=t_sep, y=d_sep, series="d(t) without renormalisation"),
         P.line(
             x=t_sep,
-            y=D0 * np.exp(lam_grande * t_sep),
-            series=f"d₀ e^(λt), λ = {lam_grande:.2f}",
+            y=D0 * np.exp(lam_large * t_sep),
+            series=f"d₀ e^(λt), λ = {lam_large:.2f}",
             strokeDasharray="6 4",
             clip=True,
         ),
-        title="Separación de dos trayectorias a 10⁻⁶",
+        title="Separation of two trajectories 10⁻⁶ apart",
         x={"label": "t [s]"},
-        y={"label": "distancia en el espacio de fases", "type": "log"},
+        y={"label": "distance in phase space", "type": "log"},
         color={"legend": True},
         grid=True,
     ),
@@ -337,93 +335,95 @@ P.grid(
 ```
 
 ```python hidden
-t_uno = t_sep[np.argmax(d_sep >= 1.0)]
+t_one = t_sep[np.argmax(d_sep >= 1.0)]
 md(
     rf"""
-    Para ángulos grandes $\lambda \approx {lam_grande:.2f}$ 1/s: una diferencia
-    de $10^{{-6}}$ en la condición inicial alcanza una distancia de 1 en el
-    espacio de fases a los {t_uno:.1f} s. La exponencial con ese $\lambda$ da
-    $\ln(10^6)/\lambda = {np.log(1 / D0) / lam_grande:.1f}$ s: $\lambda$ es un
-    promedio sobre 100 s, y en los primeros segundos de esta trayectoria la
-    separación crece más rápido que ese promedio. Aun así, el tiempo en que se
-    puede predecir la trayectoria crece sólo como $\ln(1/d_0)/\lambda$: mejorar
-    $d_0$ mil veces lo alarga {np.log(1000) / lam_grande:.1f} s. La gráfica de la
-    derecha compara la separación sin renormalizar con esa exponencial.
+    For large angles $\lambda \approx {lam_large:.2f}$ 1/s: a difference of
+    $10^{{-6}}$ in the initial condition reaches a distance of 1 in phase space
+    at {t_one:.1f} s. The exponential with that $\lambda$ gives
+    $\ln(10^6)/\lambda = {np.log(1 / D0) / lam_large:.1f}$ s. $\lambda$ is an
+    average over 100 s, and in the first seconds of this trajectory the
+    separation grows faster than that average. Even so, the time over which the
+    trajectory can be predicted grows only as $\ln(1/d_0)/\lambda$: making $d_0$
+    a thousand times smaller extends it by {np.log(1000) / lam_large:.1f} s. The
+    right-hand plot compares the separation without renormalisation with that
+    exponential.
     """
 )
 ```
 
-Para ángulos pequeños el movimiento es casi lineal y el estimador cae hacia cero
-al crecer $T$. En el caso moderado también decrece con $T$, lo que es
-consistente con $\lambda=0$ (movimiento regular), pero un estimador de tiempo
-finito no lo demuestra.
+For small angles the motion is almost linear and the estimator falls towards
+zero as $T$ grows. In the moderate case it also decreases with $T$, which is
+consistent with $\lambda=0$ (regular motion), but a finite-time estimator does
+not prove it.
 
-## Dos péndulos casi iguales
+## Two nearly equal pendulums
 
 ```python hidden
-DESVIO = 1e-3
-DT_ANIM, CADA, TIEMPO_ANIM = 0.002, 20, 10.0
-y0 = casos["grande (2.5, 2.0)"]
-pasos = round(TIEMPO_ANIM / DT_ANIM)
+OFFSET = 1e-3
+DT_ANIM, EVERY, DURATION_ANIM = 0.002, 20, 10.0
+y0 = cases["large (2.5, 2.0)"]
+steps = round(DURATION_ANIM / DT_ANIM)
 pos_a, pos_b = (
-    posiciones(integrate(step_rk4, inicio, DT_ANIM, pasos)[::CADA])
-    for inicio in (y0, y0 + np.array([DESVIO, 0.0, 0.0, 0.0]))
+    positions(integrate(step_rk4, start, DT_ANIM, steps)[::EVERY])
+    for start in (y0, y0 + np.array([OFFSET, 0.0, 0.0, 0.0]))
 )
-t_anim = np.arange(len(pos_a[0])) * DT_ANIM * CADA
-distancia = np.hypot(pos_a[2] - pos_b[2], pos_a[3] - pos_b[3])
-t_diverge = t_anim[np.argmax(distancia > 0.1)]
+t_anim = np.arange(len(pos_a[0])) * DT_ANIM * EVERY
+distance = np.hypot(pos_a[2] - pos_b[2], pos_a[3] - pos_b[3])
+t_diverge = t_anim[np.argmax(distance > 0.1)]
 
 md(
     rf"""
-    La animación suelta dos péndulos desde $(2.5,\ 2.0)$ rad; el segundo empieza
-    con $\theta_1$ mayor en {DESVIO:g} rad. Durante los primeros segundos se
-    mueven como uno solo. A los {t_diverge:.1f} s la segunda masa de uno ya está
-    a más de 10 cm de la del otro, y poco después sus movimientos no se parecen.
-    Cada péndulo deja la estela de su segunda masa en los últimos 0.6 s.
+    The animation releases two pendulums from $(2.5,\ 2.0)$ rad. The second
+    starts with $\theta_1$ larger by {OFFSET:g} rad. For the first few seconds
+    they move as one. At {t_diverge:.1f} s the second mass of one is already
+    more than 10 cm from that of the other, and soon after their motions look
+    nothing alike. Each pendulum leaves the trail of its second mass over the
+    last 0.6 s.
     """
 )
 ```
 
 ```python
-nombres = ["θ₁(0) = 2.5 rad", "θ₁(0) = 2.5 rad + 10⁻³"]
-cuadros = len(t_anim)
-# La estela son las últimas 16 posiciones; al empezar repite la primera.
-atras = np.arange(-16, 1)
-indices = np.clip(np.arange(cuadros)[:, None] + atras, 0, None)
-estela_x = np.hstack([p[2][indices] for p in (pos_a, pos_b)])
-estela_y = np.hstack([p[3][indices] for p in (pos_a, pos_b)])
-cero = np.zeros((cuadros, 1))
-# Varillas: pivote a masa 1 y masa 1 a masa 2, de cada péndulo.
+names = ["θ₁(0) = 2.5 rad", "θ₁(0) = 2.5 rad + 10⁻³"]
+frames = len(t_anim)
+# The trail is the last 16 positions; at the start it repeats the first.
+back = np.arange(-16, 1)
+indices = np.clip(np.arange(frames)[:, None] + back, 0, None)
+trail_x = np.hstack([p[2][indices] for p in (pos_a, pos_b)])
+trail_y = np.hstack([p[3][indices] for p in (pos_a, pos_b)])
+zero = np.zeros((frames, 1))
+# Rods: pivot to mass 1 and mass 1 to mass 2, for each pendulum.
 x1a, y1a, x2a, y2a = (c[:, None] for c in pos_a)
 x1b, y1b, x2b, y2b = (c[:, None] for c in pos_b)
 
 P.figure(
     P.line(
-        x=estela_x,
-        y=estela_y,
-        z=np.repeat(nombres, len(atras)),
-        stroke=np.repeat(nombres, len(atras)),
+        x=trail_x,
+        y=trail_y,
+        z=np.repeat(names, len(back)),
+        stroke=np.repeat(names, len(back)),
         strokeOpacity=0.5,
         tip=False,
     ),
     P.link(
-        x1=np.hstack([cero, x1a, cero, x1b]),
-        y1=np.hstack([cero, y1a, cero, y1b]),
+        x1=np.hstack([zero, x1a, zero, x1b]),
+        y1=np.hstack([zero, y1a, zero, y1b]),
         x2=np.hstack([x1a, x2a, x1b, x2b]),
         y2=np.hstack([y1a, y2a, y1b, y2b]),
-        stroke=np.repeat(nombres, 2),
+        stroke=np.repeat(names, 2),
         strokeWidth=2,
     ),
     P.dot(
         x=np.hstack([x1a, x2a, x1b, x2b]),
         y=np.hstack([y1a, y2a, y1b, y2b]),
-        fill=np.repeat(nombres, 2),
+        fill=np.repeat(names, 2),
         r=6,
     ),
     P.dot(x=[0], y=[0], r=3, fill="currentColor"),
     frames=[f"t = {s:.1f} s" for s in t_anim],
-    fps=1 / (DT_ANIM * CADA),
-    title="Dos péndulos dobles que empiezan a 10⁻³ rad",
+    fps=1 / (DT_ANIM * EVERY),
+    title="Two double pendulums that start 10⁻³ rad apart",
     x={"domain": [-2.2, 2.2], "axis": None},
     y={"domain": [-2.2, 2.2], "axis": None},
     color={"legend": True},
@@ -432,73 +432,73 @@ P.figure(
 )
 ```
 
-## Cuánto dura el parecido
+## How long the likeness lasts
 
-Si la separación crece como $\delta\,e^{\lambda t}$, la diferencia inicial
-$\delta$ alcanza 10 cm al cabo de $t \approx \ln(0.1/\delta)/\lambda$: dividir
-$\delta$ entre 10 retrasa la divergencia solo $\ln 10/\lambda$. La figura repite
-el experimento anterior con diferencias de $10^{-2}$ a $10^{-12}$ rad,
-integrando todas las parejas a la vez.
+If the separation grows as $\delta\,e^{\lambda t}$, the initial difference
+$\delta$ reaches 10 cm after $t \approx \ln(0.1/\delta)/\lambda$: dividing
+$\delta$ by 10 delays the divergence by only $\ln 10/\lambda$. The figure
+repeats the previous experiment with differences from $10^{-2}$ to $10^{-12}$
+rad, integrating all the pairs at once.
 
 ```python hidden
-SUPERINDICE = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
-DT_SEP, TIEMPO_SEP, CADA_SEP = 0.01, 16.0, 5
-exponentes = np.arange(2, 13)
-desvios = 10.0**-exponentes
-# rhs y step_rk4 operan sobre la primera dimensión, así que una columna por
-# péndulo integra todos a la vez: la de referencia y una por diferencia.
-y = np.tile(y0[:, None], (1, len(desvios) + 1))
-y[0, 1:] += desvios
-estados = [y]
-for _ in range(round(TIEMPO_SEP / DT_SEP)):
+SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+DT_SEP, DURATION_SEP, EVERY_SEP = 0.01, 16.0, 5
+exponents = np.arange(2, 13)
+offsets = 10.0**-exponents
+# rhs and step_rk4 work on the first dimension, so one column per pendulum
+# integrates them all at once: the reference and one per difference.
+y = np.tile(y0[:, None], (1, len(offsets) + 1))
+y[0, 1:] += offsets
+states = [y]
+for _ in range(round(DURATION_SEP / DT_SEP)):
     y = step_rk4(y, DT_SEP)
-    estados.append(y)
-_, _, x2, y2 = posiciones(np.moveaxis(np.array(estados), 1, -1))
-t_par = np.arange(len(estados)) * DT_SEP
-d_par = np.hypot(x2[:, 1:] - x2[:, :1], y2[:, 1:] - y2[:, :1]).T
-t_10cm = t_par[np.argmax(d_par > 0.1, axis=1)]
-pendiente = -np.polyfit(np.log10(desvios), t_10cm, 1)[0]
+    states.append(y)
+_, _, x2, y2 = positions(np.moveaxis(np.array(states), 1, -1))
+t_pair = np.arange(len(states)) * DT_SEP
+d_pair = np.hypot(x2[:, 1:] - x2[:, :1], y2[:, 1:] - y2[:, :1]).T
+t_10cm = t_pair[np.argmax(d_pair > 0.1, axis=1)]
+slope = -np.polyfit(np.log10(offsets), t_10cm, 1)[0]
 
-desvio = parameter(
+offset = parameter(
     "δ",
-    ["10" + str(-k).translate(SUPERINDICE) for k in exponentes],
+    ["10" + str(-k).translate(SUPERSCRIPT) for k in exponents],
     value="10⁻³",
 )
 md(
     rf"""
-    Arrastra la diferencia: con $\delta =$ {desvio} rad las segundas masas se
-    separan más de 10 cm a los {desvio.each(t_10cm):.1f} s. En promedio cada
-    factor 10 en $\delta$ suma {pendiente:.2f} s, cerca de los
-    {np.log(10) / lam_grande:.2f} s que da $\ln 10/\lambda$ con
-    $\lambda =$ {lam_grande:.2f} 1/s.
-    Con $10^{{-10}}$ rad la segunda masa empieza desplazada el tamaño de un
-    átomo, y aun así se separa 10 cm a los {t_10cm[exponentes == 10][0]:.1f} s.
+    Drag the difference. With $\delta =$ {offset} rad the second masses are
+    more than 10 cm apart at {offset.each(t_10cm):.1f} s. On average each factor
+    of 10 in $\delta$ adds {slope:.2f} s, close to the
+    {np.log(10) / lam_large:.2f} s that $\ln 10/\lambda$ gives with
+    $\lambda =$ {lam_large:.2f} 1/s.
+    At $10^{{-10}}$ rad the second mass starts displaced by the size of an atom,
+    and it is still 10 cm away at {t_10cm[exponents == 10][0]:.1f} s.
     """
 )
 ```
 
 ```python hidden
-muestra = slice(None, None, CADA_SEP)
+sample = slice(None, None, EVERY_SEP)
 P.figure(
     P.line(
-        x=np.tile(t_par[muestra], len(desvios)),
-        y=d_par[:, muestra].ravel(),
-        z=np.repeat(exponentes, t_par[muestra].size),
+        x=np.tile(t_pair[sample], len(offsets)),
+        y=d_pair[:, sample].ravel(),
+        z=np.repeat(exponents, t_pair[sample].size),
         stroke="currentColor",
         strokeOpacity=0.2,
         tip=False,
     ),
     P.ruleY([0.1], strokeDasharray="6 4"),
-    P.line(x=t_par[muestra], y=d_par[:, muestra], strokeWidth=2),
-    frames=desvio,
-    title="Distancia entre las segundas masas según la diferencia inicial",
+    P.line(x=t_pair[sample], y=d_pair[:, sample], strokeWidth=2),
+    frames=offset,
+    title="Distance between the second masses by initial difference",
     x={"label": "t [s]"},
-    y={"label": "distancia [m]", "type": "log"},
+    y={"label": "distance [m]", "type": "log"},
     grid=True,
 )
 ```
 
-## Referencia
+## Reference
 
-Ch. Skokos, «The Lyapunov characteristic exponents and their computation»
+Ch. Skokos, "The Lyapunov characteristic exponents and their computation"
 (2010), doi:10.1007/978-3-642-04458-8_2.
