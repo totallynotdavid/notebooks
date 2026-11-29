@@ -12,16 +12,14 @@ import rasterio
 from earth_engine_support import initialize_earth_engine
 
 OUTPUT_PATH = (
-    Path(__file__).resolve().parent
-    / "data"
-    / "landsat_scene_007068_20240427_reflectance.tif"
+    Path(__file__).resolve().parent / "data" / "landsat_scene_007068_20240427_dn.tif"
 )
 COLLECTIONS = (
     ("LANDSAT/LC08/C02/T1", "Collection 2 Tier 1"),
     ("LANDSAT/LC08/C02/T1_RT", "Collection 2 real-time tier"),
 )
 TARGET_PRODUCT_PREFIX = "LC08_L1TP_007068_20240427"
-REFLECTANCE_BANDS = ["B1", "B2", "B3", "B4", "B5", "B6", "B7"]
+BANDS = ["B1", "B2", "B3", "B4", "B5", "B6", "B7"]
 CRS = "EPSG:32618"
 SCALE_METRES = 30
 DOWNLOAD_TIMEOUT_SECONDS = 120
@@ -76,10 +74,10 @@ def write_fixture(output_path: Path = OUTPUT_PATH) -> None:
     image, collection_id, tier = find_scene()
     image_info = image.toDictionary(["LANDSAT_PRODUCT_ID", "system:index"]).getInfo()
     source_path = output_path.with_suffix(".download.tif")
-    url = image.select(REFLECTANCE_BANDS).getDownloadURL(
+    url = image.select(BANDS).getDownloadURL(
         {
             "name": output_path.stem,
-            "bands": REFLECTANCE_BANDS,
+            "bands": BANDS,
             "region": [list(coordinate) for coordinate in CLIP_WINDOW_LON_LAT],
             "scale": SCALE_METRES,
             "crs": CRS,
@@ -103,7 +101,7 @@ def write_fixture(output_path: Path = OUTPUT_PATH) -> None:
             with rasterio.open(output_path, "w", **profile) as translated:
                 for index in range(1, source.count + 1):
                     translated.write(source.read(index), index)
-                translated.descriptions = tuple(REFLECTANCE_BANDS)
+                translated.descriptions = tuple(BANDS)
                 translated.update_tags(
                     EARTH_ENGINE_COLLECTION=collection_id,
                     EARTH_ENGINE_TIER=tier,

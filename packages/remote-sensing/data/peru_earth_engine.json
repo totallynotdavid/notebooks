@@ -21,21 +21,21 @@
     {
       "id": "lima",
       "name": "Lima",
-      "description": "costa del Pacifico",
+      "description": "Pacific coast",
       "longitude": -77.0428,
       "latitude": -12.0464
     },
     {
       "id": "cusco",
       "name": "Cusco",
-      "description": "Andes altos",
+      "description": "high Andes",
       "longitude": -71.9675,
       "latitude": -13.5319
     },
     {
       "id": "iquitos",
       "name": "Iquitos",
-      "description": "Amazonia",
+      "description": "Amazon basin",
       "longitude": -73.2538,
       "latitude": -3.7437
     }
@@ -78,7 +78,7 @@
       "dataset_id": "MODIS/061/MCD12Q1",
       "date": "2024-01-01",
       "class_code": 13,
-      "class_name": "urbano construido"
+      "class_name": "urban and built-up lands"
     },
     {
       "place_id": "cusco",
@@ -88,7 +88,7 @@
       "dataset_id": "MODIS/061/MCD12Q1",
       "date": "2024-01-01",
       "class_code": 13,
-      "class_name": "urbano construido"
+      "class_name": "urban and built-up lands"
     },
     {
       "place_id": "iquitos",
@@ -98,7 +98,7 @@
       "dataset_id": "MODIS/061/MCD12Q1",
       "date": "2024-01-01",
       "class_code": 13,
-      "class_name": "urbano construido"
+      "class_name": "urban and built-up lands"
     }
   ],
   "land_surface_temperature": [

@@ -4,31 +4,29 @@ from pathlib import Path
 import numpy as np
 import rasterio
 from quire import md
+from quire import plot as P
 from rasterio.transform import array_bounds
 from rasterio.warp import transform_bounds
-from quire import plot as P
 
-ESCENA = (
-    Path(__file__).resolve().parent
-    / "data"
-    / "landsat_scene_007068_20240427_reflectance.tif"
+SCENE = (
+    Path(__file__).resolve().parent / "data" / "landsat_scene_007068_20240427_dn.tif"
 )
 ```
 
-# Lectura de un raster Landsat con rasterio
+# Reading a Landsat raster with rasterio
 
-Rasterio abre un raster como un _dataset_ con una o más bandas. Este artículo
-abre un recorte de una escena Landsat 8, consulta su metadata, lee las bandas
-como arreglos de NumPy y calcula con ellas un índice de vegetación.
+Rasterio opens a raster as a _dataset_ with one or more bands. This article
+opens a clip of a Landsat 8 scene, reads its metadata, loads the bands as NumPy
+arrays and computes a vegetation index from them.
 
-El recorte está en `data/`. Lo genera `prepare_landsat.py` desde Google Earth
-Engine con `EE_PROJECT` en el `.env` del paquete.
+The clip is in `data/`. `prepare_landsat.py` generates it from Google Earth
+Engine, with `EE_PROJECT` set in the package's `.env`.
 
 ## Metadata
 
 ```python
-with rasterio.open(ESCENA) as dataset:
-    bandas = dataset.read()
+with rasterio.open(SCENE) as dataset:
+    bands = dataset.read()
     nodata = dataset.nodata
     metadata = {
         "count": dataset.count,
@@ -46,125 +44,124 @@ with rasterio.open(ESCENA) as dataset:
 ```python hidden
 t = metadata["transform"]
 epsg = metadata["crs"].to_epsg()
-hemisferio = {326: "norte", 327: "sur"}[epsg // 100]
-y_negativa = (
-    ". El recorte está al sur del ecuador, así que en esta zona su coordenada"
-    " $y$ es negativa"
-    if hemisferio == "norte" and t.f < 0
+hemisphere = {326: "north", 327: "south"}[epsg // 100]
+negative_y = (
+    ". The clip lies south of the equator, so its $y$ coordinate is negative"
+    " in this zone"
+    if hemisphere == "north" and t.f < 0
     else ""
 )
 md(
     f"""
-    - Producto: `{metadata["tags"]["LANDSAT_PRODUCT_ID"]}`, de la colección
-      `{metadata["tags"]["EARTH_ENGINE_COLLECTION"]}`.
-    - Dimensiones: {metadata["width"]} columnas por {metadata["height"]} filas.
-    - Bandas: {metadata["count"]}, llamadas `{", ".join(metadata["descriptions"])}`.
-    - Tipo de dato: `{metadata["dtype"]}`. Valor NoData: `{nodata}`.
-    - CRS: `{metadata["crs"]}`, UTM zona {epsg % 100} {hemisferio}{y_negativa}.
-    - Píxel de {metadata["res"][0]:.0f} m. La esquina superior izquierda está en
+    - Product: `{metadata["tags"]["LANDSAT_PRODUCT_ID"]}`, from the
+      `{metadata["tags"]["EARTH_ENGINE_COLLECTION"]}` collection.
+    - Size: {metadata["width"]} columns by {metadata["height"]} rows.
+    - Bands: {metadata["count"]}, named `{", ".join(metadata["descriptions"])}`.
+    - Data type: `{metadata["dtype"]}`. NoData value: `{nodata}`.
+    - CRS: `{metadata["crs"]}`, UTM zone {epsg % 100} {hemisphere}{negative_y}.
+    - Pixel size: {metadata["res"][0]:.0f} m. The top-left corner is at
       ({t.c:.0f}, {t.f:.0f}) m.
     """
 )
 ```
 
-La transformación afín lleva una fila y una columna a coordenadas del CRS. Con
-ella se ubica cualquier píxel:
+The affine transform maps a row and a column to CRS coordinates. It locates any
+pixel:
 
 ```python
-fila, columna = 186, 219
-x, y = metadata["transform"] * (columna + 0.5, fila + 0.5)
+row, column = 186, 219
+x, y = metadata["transform"] * (column + 0.5, row + 0.5)
 ```
 
 ```python hidden
-md(f"El centro del píxel ({fila}, {columna}) está en x = {x:.0f} m, y = {y:.0f} m.")
+md(f"The centre of pixel ({row}, {column}) is at x = {x:.0f} m, y = {y:.0f} m.")
 ```
 
 ## NoData
 
-Rasterio entrega el valor NoData pero no lo aplica: `read()` devuelve el arreglo
-completo. Un arreglo enmascarado de NumPy deja fuera esos píxeles de cualquier
-cálculo.
+Rasterio reports the NoData value but does not apply it: `read()` returns the
+whole array. A NumPy masked array leaves those pixels out of every calculation.
 
 ```python
-enmascaradas = np.ma.masked_equal(bandas, nodata)
+masked = np.ma.masked_equal(bands, nodata)
 ```
 
 ```python hidden
 md(
     f"""
-    En este recorte hay {int(enmascaradas.mask.sum())} píxeles con NoData, así
-    que la máscara no excluye nada. En el borde de una escena completa, en
-    cambio, el valor 0 marca los píxeles fuera de la franja del satélite.
+    This clip has {int(masked.mask.sum())} NoData pixels, so the mask excludes
+    nothing. At the edge of a full scene, the value 0 marks the pixels outside
+    the satellite's swath.
     """
 )
 ```
 
-## Los valores de las bandas
+## Band values
 
-La colección es de nivel 1: cada valor es un número digital (DN) cuantizado a 16
-bits, no una reflectancia. La mediana de cada banda en el recorte es:
+The collection is level 1: each value is a digital number (DN) quantised to 16
+bits, not a reflectance. The median of each band in the clip is:
 
 ```python hidden
-NOMBRES = {
-    "B1": "aerosol costero (0.44 µm)",
-    "B2": "azul (0.48 µm)",
-    "B3": "verde (0.56 µm)",
-    "B4": "rojo (0.65 µm)",
+NAMES = {
+    "B1": "coastal aerosol (0.44 µm)",
+    "B2": "blue (0.48 µm)",
+    "B3": "green (0.56 µm)",
+    "B4": "red (0.65 µm)",
     "B5": "NIR (0.86 µm)",
     "B6": "SWIR 1 (1.61 µm)",
     "B7": "SWIR 2 (2.20 µm)",
 }
-mediana = np.ma.median(enmascaradas.reshape(len(bandas), -1), axis=1)
+median = np.ma.median(masked.reshape(len(bands), -1), axis=1)
 P.figure(
     P.barY(
-        x=[NOMBRES[b] for b in metadata["descriptions"]],
-        y=np.asarray(mediana, dtype=float),
+        x=[NAMES[b] for b in metadata["descriptions"]],
+        y=np.asarray(median, dtype=float),
         fill="currentColor",
         fillOpacity=0.6,
     ),
-    title="Mediana de cada banda",
-    x={"label": None, "domain": list(NOMBRES.values()), "tickRotate": -20},
+    title="Median of each band",
+    x={"label": None, "domain": list(NAMES.values()), "tickRotate": -20},
     y={"label": "DN", "grid": True},
     marginBottom=70,
 )
 ```
 
-## Índice de vegetación
+## Vegetation index
 
-El NDVI compara el rojo, que la clorofila absorbe, con el infrarrojo cercano,
-que la hoja refleja:
+The NDVI compares red light, which chlorophyll absorbs, with near infrared,
+which leaves reflect:
 
-$$\mathrm{NDVI} = \frac{\mathrm{NIR} - \mathrm{rojo}}{\mathrm{NIR} + \mathrm{rojo}}$$
+$$\mathrm{NDVI} = \frac{\mathrm{NIR} - \mathrm{red}}{\mathrm{NIR} + \mathrm{red}}$$
 
-Con DN el índice no es el NDVI de reflectancia: cada banda tiene su propia
-ganancia y su propio desplazamiento, así que el valor de un píxel cambia y los
-umbrales publicados para reflectancia no se aplican tal cual.
+Computed from DN, the index is not the reflectance NDVI. Each band has its own
+gain and offset, so a pixel's value shifts and thresholds published for
+reflectance do not apply as they stand.
 
 ```python
-rojo = enmascaradas[3].astype(float)
-nir = enmascaradas[4].astype(float)
-ndvi = (nir - rojo) / (nir + rojo)
+red = masked[3].astype(float)
+nir = masked[4].astype(float)
+ndvi = (nir - red) / (nir + red)
 ```
 
 ```python hidden
-paso = 2
-vista = ndvi[::paso, ::paso].filled(np.nan)
-alto, ancho = vista.shape
+step = 2
+view = ndvi[::step, ::step].filled(np.nan)
+view_height, view_width = view.shape
 P.figure(
     P.raster(
-        fill=vista.ravel(),
-        width=ancho,
-        height=alto,
+        fill=view.ravel(),
+        width=view_width,
+        height=view_height,
         x1=0,
         y1=0,
         x2=metadata["width"],
         y2=metadata["height"],
         imageRendering="pixelated",
     ),
-    title="NDVI del recorte (un píxel de cada dos)",
+    title="NDVI of the clip (every second pixel)",
     color={"scheme": "BrBG", "domain": [-0.5, 0.5], "legend": True, "label": "NDVI"},
-    x={"label": "columna", "domain": [0, metadata["width"]]},
-    y={"label": "fila", "domain": [metadata["height"], 0]},
+    x={"label": "column", "domain": [0, metadata["width"]]},
+    y={"label": "row", "domain": [metadata["height"], 0]},
     aspectRatio=1,
     width=560,
     digits=2,
@@ -172,20 +169,19 @@ P.figure(
 ```
 
 ```python hidden
-limites = array_bounds(metadata["height"], metadata["width"], metadata["transform"])
-oeste, sur, este, norte = transform_bounds(metadata["crs"], "EPSG:4326", *limites)
-fecha = metadata["tags"]["LANDSAT_PRODUCT_ID"].split("_")[3]
-negativos = float((ndvi < 0).mean())
+bounds = array_bounds(metadata["height"], metadata["width"], metadata["transform"])
+west, south, east, north = transform_bounds(metadata["crs"], "EPSG:4326", *bounds)
+acquired = metadata["tags"]["LANDSAT_PRODUCT_ID"].split("_")[3]
+negative = float((ndvi < 0).mean())
 md(
     f"""
-    El recorte cubre {(limites[2] - limites[0]) / 1000:.1f} km por
-    {(limites[3] - limites[1]) / 1000:.1f} km de los Andes del centro del
-    Perú, con centro en {-(sur + norte) / 2:.2f}° S y
-    {-(oeste + este) / 2:.2f}° O, y la escena se tomó el
-    {fecha[6:]}/{fecha[4:6]}/{fecha[:4]}. La mediana del índice es
-    {float(np.ma.median(ndvi)):.2f}, y el {float((ndvi > 0.3).mean()):.0%} de
-    los píxeles pasa de 0.3. El {negativos:.1%} tiene un índice negativo: en
-    esos píxeles el DN del rojo supera al del NIR.
+    The clip covers {(bounds[2] - bounds[0]) / 1000:.1f} km by
+    {(bounds[3] - bounds[1]) / 1000:.1f} km of the central Peruvian Andes,
+    centred on {-(south + north) / 2:.2f}° S and {-(west + east) / 2:.2f}° W.
+    The scene was acquired on {acquired[:4]}-{acquired[4:6]}-{acquired[6:]}.
+    The median index is {float(np.ma.median(ndvi)):.2f}, and
+    {float((ndvi > 0.3).mean()):.0%} of the pixels exceed 0.3. In the
+    {negative:.1%} with a negative index, the red DN is higher than the NIR DN.
     """
 )
 ```

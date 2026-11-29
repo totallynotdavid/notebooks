@@ -61,7 +61,7 @@ def load_clip(path: Path = CLIP_PATH) -> tuple[np.ndarray, dict[str, object]]:
         return dataset.read(), dataset.profile.copy()
 
 
-def _sixs(metadata: dict[str, object], inputs: dict[str, object]) -> SixS:
+def configure_sixs(metadata: dict[str, object], inputs: dict[str, object]) -> SixS:
     values = inputs["values"]
     date = metadata["date"]
     sixs = SixS(path=str(SIXS_PATH))
@@ -88,7 +88,7 @@ def run_correction(
     inputs: dict[str, object],
 ) -> np.ndarray:
     result = np.empty(sensor.shape, dtype=np.float64)
-    sixs = _sixs(metadata, inputs)
+    sixs = configure_sixs(metadata, inputs)
     for index, bandname in enumerate(("B1", "B2", "B3", "B4")):
         sixs.wavelength = Wavelength(*BANDS[bandname])
         sixs.run()

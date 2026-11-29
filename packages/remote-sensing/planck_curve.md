@@ -4,37 +4,36 @@ from quire import md, parameter
 from quire import plot as P
 ```
 
-# Curva de Planck
+# Planck curve
 
-La radiancia espectral de un cuerpo negro a temperatura $T$ es
+The spectral radiance of a black body at temperature $T$ is
 
 $$
-B_\lambda(T) = \note{$2c/\lambda^4$, de la densidad de modos del campo, por la
-energía $hc/\lambda$ de un fotón}{\frac{2hc^2}{\lambda^5}}\,\note{la ocupación
-media de un modo, de Bose–Einstein}{\frac{1}{e^{hc/(\lambda k T)} - 1}}.
+B_\lambda(T) = \note{$2c/\lambda^4$, from the density of field modes, times the
+energy $hc/\lambda$ of one photon}{\frac{2hc^2}{\lambda^5}}\,\note{the mean
+occupation of one mode, from Bose–Einstein}{\frac{1}{e^{hc/(\lambda k T)} - 1}}.
 $$
 
-Con $\lambda$ en metros, la fórmula da W/(m²·sr·m). En todo el artículo se usa
-**W/(m²·sr·nm)**: la longitud de onda va en nm y el resultado se multiplica por
-$10^{-9}$, de modo que valores, etiquetas y límites de los ejes comparten una
-sola unidad.
+With $\lambda$ in metres the formula gives W/(m²·sr·m). The whole article uses
+**W/(m²·sr·nm)**: the wavelength is in nm and the result is multiplied by
+$10^{-9}$, so values, labels and axis limits share one unit.
 
-La página dibuja la curva y comprueba numéricamente las tres leyes que salen de
-ella: el desplazamiento de Wien, los dos límites que la precedieron y la ley de
-Stefan–Boltzmann. La última sección muestra que la forma de la curva también se
-obtiene con termodinámica sola.
+The page draws the curve and checks numerically three laws that follow from it:
+Wien's displacement law, the two limits that came before it and the
+Stefan–Boltzmann law. The last section shows that the shape of the curve also
+follows from thermodynamics alone.
 
 ```python
-# Constantes SI exactas.
+# Exact SI constants.
 H = 6.62607015e-34  # J s
 C = 299792458.0  # m/s
 K = 1.380649e-23  # J/K
 SIGMA = 5.670374419e-8  # W/(m^2 K^4)
-TEMPERATURAS = [2000, 6000, 10000, 14000]
+TEMPERATURES = [2000, 6000, 10000, 14000]
 
 
 def planck(lam_nm, T):
-    """Devuelve la radiancia en W/(m^2 sr nm) para longitudes en nm."""
+    """Radiance in W/(m^2 sr nm) for wavelengths in nm."""
     lam = lam_nm * 1e-9
     with np.errstate(over="ignore"):
         return 1e-9 * 2 * H * C**2 / lam**5 / np.expm1(H * C / (lam * K * T))
@@ -50,37 +49,37 @@ def wien(lam_nm, T):
     return 1e-9 * 2 * H * C**2 / lam**5 * np.exp(-H * C / (lam * K * T))
 ```
 
-## Curvas para cuatro temperaturas
+## Curves for four temperatures
 
-Para $\lambda \to 0$ el exponente desborda a infinito y $B_\lambda$ da cero, que
-es el límite correcto. En escala logarítmica la cola de onda corta, donde
-$B_\lambda$ cae por debajo de 1 W/(m²·sr·nm), queda fuera del eje.
+As $\lambda \to 0$ the exponent overflows to infinity and $B_\lambda$ gives
+zero, which is the correct limit. On a log scale the short-wavelength tail,
+where $B_\lambda$ falls below 1 W/(m²·sr·nm), lies outside the axis.
 
 ```python hidden
 lam_nm = np.linspace(1.0, 4000.0, 800)
 
 
-def curvas(minimo):
-    marcas = []
-    for T in TEMPERATURAS:
+def curves(minimum):
+    marks = []
+    for T in TEMPERATURES:
         b = planck(lam_nm, T)
-        visible = b >= minimo
-        marcas.append(P.line(x=lam_nm[visible], y=b[visible], series=f"{T} K"))
-    return marcas
+        visible = b >= minimum
+        marks.append(P.line(x=lam_nm[visible], y=b[visible], series=f"{T} K"))
+    return marks
 
 
 P.grid(
     P.figure(
-        *curvas(0),
-        title="Escala lineal",
+        *curves(0),
+        title="Linear scale",
         x={"label": "λ (nm)", "domain": [0, 2000]},
         y={"label": "B_λ (W m⁻² sr⁻¹ nm⁻¹)", "domain": [0, 2.5e6]},
         clip=True,
         grid=True,
     ),
     P.figure(
-        *curvas(1),
-        title="Escala logarítmica en el eje vertical",
+        *curves(1),
+        title="Log scale on the vertical axis",
         x={"label": "λ (nm)", "domain": [0, 4000]},
         y={"label": None, "type": "log", "domain": [1, 1e7]},
         clip=True,
@@ -89,39 +88,40 @@ P.grid(
 )
 ```
 
-## Desplazamiento de Wien
+## Wien's displacement law
 
-Derivando $B_\lambda$ respecto a $\lambda$ el máximo cumple $x = 5(1 - e^{-x})$
-con $x = hc/(\lambda_{\max} k T)$. De ahí $\lambda_{\max} T = b = hc/(k x)$.
-Aquí se halla el máximo de la curva directamente, con una búsqueda de la sección
-áurea sobre $B_\lambda$, y se compara con $b/T$. Que el máximo escale como $1/T$
-no depende de los detalles de la fórmula: basta la forma $B_\lambda = T^5
-f(\lambda T)$, que es lo que afirma el teorema de desplazamiento de Wien.
+Setting the derivative of $B_\lambda$ with respect to $\lambda$ to zero, the
+maximum satisfies $x = 5(1 - e^{-x})$ with $x = hc/(\lambda_{\max} k T)$. Hence
+$\lambda_{\max} T = b = hc/(k x)$. The page finds the maximum of the curve
+directly, with a golden-section search on $B_\lambda$, and compares it with
+$b/T$. That the maximum scales as $1/T$ does not depend on the details of the
+formula. The form $B_\lambda = T^5 f(\lambda T)$ is enough, and that form is
+what Wien's displacement theorem states.
 
 ```python
-def maximo(f, a, b, iteraciones=200):
-    """Abscisa del máximo de una función unimodal en [a, b]."""
-    razon = (np.sqrt(5) - 1) / 2
-    c = b - razon * (b - a)
-    d = a + razon * (b - a)
-    for _ in range(iteraciones):
+def argmax(f, a, b, iterations=200):
+    """Abscissa of the maximum of a unimodal function on [a, b]."""
+    ratio = (np.sqrt(5) - 1) / 2
+    c = b - ratio * (b - a)
+    d = a + ratio * (b - a)
+    for _ in range(iterations):
         if f(c) > f(d):
             b = d
         else:
             a = c
-        c = b - razon * (b - a)
-        d = a + razon * (b - a)
+        c = b - ratio * (b - a)
+        d = a + ratio * (b - a)
     return (a + b) / 2
 
 
-# Resuelve x = 5 (1 - exp(-x)) por iteración de punto fijo.
+# Solves x = 5 (1 - exp(-x)) by fixed-point iteration.
 x_wien = 5.0
 for _ in range(100):
     x_wien = 5 * (1 - np.exp(-x_wien))
 b_wien_mk = H * C / (K * x_wien)
 
 lam_max = {
-    T: maximo(lambda lam, T=T: planck(lam, T), 10.0, 20000.0) for T in TEMPERATURAS
+    T: argmax(lambda lam, T=T: planck(lam, T), 10.0, 20000.0) for T in TEMPERATURES
 }
 ```
 
@@ -131,72 +131,72 @@ md(
         [
             rf"$x$ = {x_wien:.9f}, $b = hc/(kx)$ = {b_wien_mk * 1e3:.9f} × 10⁻³ m·K.",
             "",
-            "| T (K) | λ_max numérico (nm) | b/T (nm) | B(λ_max) (W/(m²·sr·nm)) |",
+            "| T (K) | numerical λ_max (nm) | b/T (nm) | B(λ_max) (W/(m²·sr·nm)) |",
             "| ---: | ---: | ---: | ---: |",
             *[
                 f"| {T} | {lam_max[T]:.2f} | {b_wien_mk / T * 1e9:.2f}"
                 f" | {planck(lam_max[T], T):.4g} |"
-                for T in TEMPERATURAS
+                for T in TEMPERATURES
             ],
         ]
     )
 )
 ```
 
-La figura recorre la temperatura de 2000 a 14000 K en pasos de 100 K. El punto
-marca el máximo numérico de la curva y la línea vertical, $b/T$: los dos se
-mueven juntos hacia el ultravioleta mientras la altura del máximo crece como
-$T^5$. Las curvas de menor temperatura quedan en gris, una cada 1000 K.
+The figure sweeps the temperature from 2000 to 14000 K in steps of 100 K. The
+dot marks the numerical maximum of the curve and the vertical line marks $b/T$.
+Both move together towards the ultraviolet while the height of the maximum grows
+as $T^5$. Curves at lower temperatures stay in grey, one every 1000 K.
 
 ```python hidden
-T_BARRIDO = np.arange(2000, 14001, 100)
-temperatura = parameter("T", T_BARRIDO, value=6000, format="{} K")
-lam_barrido = np.geomspace(100.0, 5000.0, 160)
-picos = np.array(
-    [maximo(lambda lam, T=T: planck(lam, T), 10.0, 20000.0) for T in T_BARRIDO]
+T_SWEEP = np.arange(2000, 14001, 100)
+temperature = parameter("T", T_SWEEP, value=6000, format="{} K")
+lam_sweep = np.geomspace(100.0, 5000.0, 160)
+peaks = np.array(
+    [argmax(lambda lam, T=T: planck(lam, T), 10.0, 20000.0) for T in T_SWEEP]
 )
-curvas_barrido = np.array([planck(lam_barrido, T) for T in T_BARRIDO])
+sweep_curves = np.array([planck(lam_sweep, T) for T in T_SWEEP])
 
 
-def cientifico(valor):
-    """`valor` con dos cifras, como 1.3 × 10⁵."""
-    mantisa, exponente = f"{valor:.1e}".split("e")
-    return f"{mantisa} × 10{str(int(exponente)).translate(SUPERINDICES)}"
+def scientific(value):
+    """`value` with two figures, as in 1.3 × 10⁵."""
+    mantissa, exponent = f"{value:.1e}".split("e")
+    return f"{mantissa} × 10{str(int(exponent)).translate(SUPERSCRIPTS)}"
 
 
-SUPERINDICES = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+SUPERSCRIPTS = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 md(
     rf"""
-    Arrastra la temperatura: con $T = {temperatura}$ el máximo está en
-    {temperatura.each(picos):.0f} nm, igual a $b/T$ al nanómetro, y vale
-    {temperatura.each([cientifico(b) for b in planck(picos, T_BARRIDO)])}
+    Drag the temperature. At $T = {temperature}$ the maximum sits at
+    {temperature.each(peaks):.0f} nm, equal to $b/T$ to the nanometre, and its
+    value is {temperature.each([scientific(b) for b in planck(peaks, T_SWEEP)])}
     W/(m²·sr·nm).
     """
 )
 ```
 
 ```python hidden
-trazos = np.flatnonzero(T_BARRIDO % 1000 == 0)
+traces = np.flatnonzero(T_SWEEP % 1000 == 0)
 P.figure(
     P.line(
-        x=np.tile(lam_barrido, trazos.size),
-        y=curvas_barrido[trazos].ravel(),
-        z=np.repeat(T_BARRIDO[trazos], lam_barrido.size),
-        since=np.repeat(trazos + 1, lam_barrido.size),
+        x=np.tile(lam_sweep, traces.size),
+        y=sweep_curves[traces].ravel(),
+        z=np.repeat(T_SWEEP[traces], lam_sweep.size),
+        since=np.repeat(traces + 1, lam_sweep.size),
         stroke="currentColor",
         strokeOpacity=0.2,
         tip=False,
     ),
-    P.ruleX(x=(b_wien_mk / T_BARRIDO * 1e9)[:, None], strokeDasharray="4 3"),
+    P.ruleX(x=(b_wien_mk / T_SWEEP * 1e9)[:, None], strokeDasharray="4 3"),
     P.line(
-        x=lam_barrido,
-        y=curvas_barrido,
+        x=lam_sweep,
+        y=sweep_curves,
         strokeWidth=2,
     ),
     P.dot(
-        x=picos[:, None], y=planck(picos, T_BARRIDO)[:, None], r=5, fill="currentColor"
+        x=peaks[:, None], y=planck(peaks, T_SWEEP)[:, None], r=5, fill="currentColor"
     ),
-    frames=temperatura,
+    frames=temperature,
     x={"label": "λ (nm)", "type": "log"},
     y={"label": "B_λ (W m⁻² sr⁻¹ nm⁻¹)", "type": "log", "domain": [1e2, 1e7]},
     clip=True,
@@ -204,33 +204,33 @@ P.figure(
 )
 ```
 
-## Límites de Rayleigh–Jeans y de Wien
+## Rayleigh–Jeans and Wien limits
 
-Con $x = hc/(\lambda k T)$:
+With $x = hc/(\lambda k T)$:
 
-- $x \ll 1$ (λ grande): $e^x - 1 \approx x$ y $B_\lambda \to 2ckT/\lambda^4$
-  (Rayleigh–Jeans, equipartición clásica).
-- $x \gg 1$ (λ pequeña): $e^x - 1 \approx e^x$ y $B_\lambda \to
+- $x \ll 1$ (long λ): $e^x - 1 \approx x$ and $B_\lambda \to 2ckT/\lambda^4$
+  (Rayleigh–Jeans, classical equipartition).
+- $x \gg 1$ (short λ): $e^x - 1 \approx e^x$ and $B_\lambda \to
   (2hc^2/\lambda^5)\,e^{-x}$ (Wien).
 
-Las razones $B^{RJ}/B$ y $B^{W}/B$ valen $(e^x-1)/x$ y $1-e^{-x}$.
+The ratios $B^{RJ}/B$ and $B^{W}/B$ are $(e^x-1)/x$ and $1-e^{-x}$.
 
 ```python
-T_LIMITES = 6000
+T_LIMITS = 6000
 lam_log = np.geomspace(10.0, 1e5, 600)
-b_planck = planck(lam_log, T_LIMITES)
-b_rj = rayleigh_jeans(lam_log, T_LIMITES)
-b_wien = wien(lam_log, T_LIMITES)
+b_planck = planck(lam_log, T_LIMITS)
+b_rj = rayleigh_jeans(lam_log, T_LIMITS)
+b_wien = wien(lam_log, T_LIMITS)
 ```
 
 ```python hidden
 visible = b_planck > 1e-6
 with np.errstate(divide="ignore", invalid="ignore"):
-    razon_rj = b_rj / b_planck
-    razon_w = b_wien / b_planck
-# Rayleigh-Jeans/Planck crece sin cota hacia la onda corta; un trazo que sale
-# millones de veces del eje no se dibuja.
-cerca = razon_rj < 3
+    ratio_rj = b_rj / b_planck
+    ratio_w = b_wien / b_planck
+# Rayleigh-Jeans/Planck grows without bound towards short wavelengths; a trace
+# that leaves the axis by a factor of millions is not drawn.
+near = ratio_rj < 3
 P.grid(
     P.figure(
         P.line(
@@ -240,7 +240,7 @@ P.grid(
         P.line(
             x=lam_log[visible], y=b_wien[visible], series="Wien", strokeDasharray="6 3"
         ),
-        title=f"Planck y sus límites a {T_LIMITES} K",
+        title=f"Planck and its limits at {T_LIMITS} K",
         x={"label": "λ (nm)", "type": "log"},
         y={"label": "B_λ (W m⁻² sr⁻¹ nm⁻¹)", "type": "log", "domain": [1e-6, 1e9]},
         clip=True,
@@ -248,9 +248,9 @@ P.grid(
     ),
     P.figure(
         P.ruleY([1]),
-        P.line(x=lam_log[cerca], y=razon_rj[cerca], series="Rayleigh–Jeans / Planck"),
-        P.line(x=lam_log[visible], y=razon_w[visible], series="Wien / Planck"),
-        title="Razón con Planck",
+        P.line(x=lam_log[near], y=ratio_rj[near], series="Rayleigh–Jeans / Planck"),
+        P.line(x=lam_log[visible], y=ratio_w[visible], series="Wien / Planck"),
+        title="Ratio to Planck",
         x={"label": "λ (nm)", "type": "log"},
         y={"label": None, "domain": [0, 2]},
         clip=True,
@@ -260,34 +260,34 @@ P.grid(
 ```
 
 ```python hidden
-# Rayleigh-Jeans sobreestima por menos de 5 % para lambda >= lam_rj.
-# Wien subestima por menos de 5 % para lambda <= lam_w.
-lam_rj = lam_log[np.abs(razon_rj - 1) < 0.05].min()
-lam_w = lam_log[np.abs(razon_w - 1) < 0.05].max()
+# Rayleigh-Jeans overestimates by less than 5 % for lambda >= lam_rj.
+# Wien underestimates by less than 5 % for lambda <= lam_w.
+lam_rj = lam_log[np.abs(ratio_rj - 1) < 0.05].min()
+lam_w = lam_log[np.abs(ratio_w - 1) < 0.05].max()
 md(
     f"""
-    A {T_LIMITES} K, Rayleigh–Jeans reproduce a Planck con error menor que 5 %
-    para λ ≥ {lam_rj:.0f} nm y Wien para λ ≤ {lam_w:.0f} nm. Entre ambos
-    valores ninguno de los dos límites basta y hay que usar la fórmula completa.
+    At {T_LIMITS} K, Rayleigh–Jeans matches Planck within 5 % for
+    λ ≥ {lam_rj:.0f} nm, and Wien does for λ ≤ {lam_w:.0f} nm. Between the two
+    values neither limit is enough and the full formula is needed.
     """
 )
 ```
 
-### La catástrofe ultravioleta
+### The ultraviolet catastrophe
 
-Rayleigh–Jeans crece como $\lambda^{-4}$ y su integral diverge al acercarse
-$\lambda$ a cero. Con $M = \pi\int_{\lambda_{\min}}^\infty B_\lambda\,d\lambda$
-(exitancia radiante), el límite clásico no converge y Planck sí:
+Rayleigh–Jeans grows as $\lambda^{-4}$, and its integral diverges as $\lambda$
+approaches zero. With the radiant exitance $M = \pi\int_{\lambda_{\min}}^\infty
+B_\lambda\,d\lambda$, the classical limit does not converge and Planck does:
 
 ```python
-def exitancia(f, lam_min_nm, T, lam_max_nm=1e9):
-    """Integra pi por f en W/(m^2) sobre una malla logarítmica."""
+def exitance(f, lam_min_nm, T, lam_max_nm=1e9):
+    """Integrates pi times f, in W/m^2, over a logarithmic grid."""
     lam = np.geomspace(lam_min_nm, lam_max_nm, 20_001)
     return np.pi * np.trapezoid(f(lam, T) * lam, np.log(lam))
 
 
-def exitancia_rj(lam_min_nm, T):
-    # La integral clásica diverge al extender la malla hasta lambda = 0.
+def exitance_rj(lam_min_nm, T):
+    # The classical integral diverges as the grid extends to lambda = 0.
     lam = lam_min_nm * 1e-9
     return np.pi * 2 * C * K * T / (3 * lam**3)
 ```
@@ -296,14 +296,14 @@ def exitancia_rj(lam_min_nm, T):
 md(
     "\n".join(
         [
-            f"Exitancia a {T_LIMITES} K, con $\\sigma T^4$ ="
-            f" {SIGMA * T_LIMITES**4:.3e} W/m²:",
+            f"Exitance at {T_LIMITS} K, with $\\sigma T^4$ ="
+            f" {SIGMA * T_LIMITS**4:.3e} W/m²:",
             "",
             "| λ_min (nm) | Rayleigh–Jeans (W/m²) | Planck (W/m²) |",
             "| ---: | ---: | ---: |",
             *[
-                f"| {lam_min} | {exitancia_rj(lam_min, T_LIMITES):.3e}"
-                f" | {exitancia(planck, lam_min, T_LIMITES):.3e} |"
+                f"| {lam_min} | {exitance_rj(lam_min, T_LIMITS):.3e}"
+                f" | {exitance(planck, lam_min, T_LIMITS):.3e} |"
                 for lam_min in (1000, 100, 10, 1)
             ],
         ]
@@ -311,33 +311,33 @@ md(
 )
 ```
 
-## Stefan–Boltzmann
+## Stefan–Boltzmann law
 
-La exitancia total es $M(T) = \pi\int_0^\infty B_\lambda\,d\lambda = \sigma
-T^4$. Se integra numéricamente con la regla del trapecio sobre una malla
-logarítmica de 1 nm a 1 m (el integrando es $B_\lambda\,\lambda$ respecto a
-$\ln\lambda$) y se compara con $\sigma T^4$, donde $\sigma = 2\pi^5 k^4/(15 h^3
-c^2)$.
+The total exitance is $M(T) = \pi\int_0^\infty B_\lambda\,d\lambda = \sigma
+T^4$. The page integrates it with the trapezoidal rule on a logarithmic grid
+from 1 nm to 1 m (the integrand is $B_\lambda\,\lambda$ with respect to
+$\ln\lambda$) and compares it with $\sigma T^4$, where $\sigma = 2\pi^5 k^4/(15
+h^3 c^2)$.
 
 ```python
-sigma_derivada = 2 * np.pi**5 * K**4 / (15 * H**3 * C**2)
+sigma_derived = 2 * np.pi**5 * K**4 / (15 * H**3 * C**2)
 T_SB = np.linspace(1000, 15000, 60)
-m_sb = np.array([exitancia(planck, 1.0, T) for T in T_SB])
+m_sb = np.array([exitance(planck, 1.0, T) for T in T_SB])
 ```
 
 ```python hidden
 md(
     "\n".join(
         [
-            rf"$\sigma$ desde las constantes = {sigma_derivada:.9e} W/(m²·K⁴);"
-            f" valor usado = {SIGMA:.9e}.",
+            rf"$\sigma$ from the constants = {sigma_derived:.9e} W/(m²·K⁴);"
+            f" value used = {SIGMA:.9e}.",
             "",
-            "| T (K) | π∫B dλ (W/m²) | σT⁴ (W/m²) | error relativo |",
+            "| T (K) | π∫B dλ (W/m²) | σT⁴ (W/m²) | relative error |",
             "| ---: | ---: | ---: | ---: |",
             *[
-                f"| {T} | {exitancia(planck, 1.0, T):.6e} | {SIGMA * T**4:.6e}"
-                f" | {exitancia(planck, 1.0, T) / (SIGMA * T**4) - 1:+.2e} |"
-                for T in TEMPERATURAS
+                f"| {T} | {exitance(planck, 1.0, T):.6e} | {SIGMA * T**4:.6e}"
+                f" | {exitance(planck, 1.0, T) / (SIGMA * T**4) - 1:+.2e} |"
+                for T in TEMPERATURES
             ],
         ]
     )
@@ -347,25 +347,25 @@ md(
 ```python hidden
 P.figure(
     P.line(x=T_SB, y=SIGMA * T_SB**4, series="σT⁴"),
-    P.dot(x=T_SB, y=m_sb, series="integral numérica", r=3),
+    P.dot(x=T_SB, y=m_sb, series="numerical integral", r=3),
     x={"label": "T (K)", "type": "log"},
-    y={"label": "exitancia M (W m⁻²)", "type": "log"},
+    y={"label": "exitance M (W m⁻²)", "type": "log"},
     grid=True,
     height=320,
 )
 ```
 
-## La forma desde la termodinámica
+## The shape from thermodynamics
 
-Cada modo del campo es un oscilador armónico, y Boyer obtiene la energía media
-de un oscilador clásico solo con termodinámica. Las dos primeras leyes dan el
-teorema de Wien, escrito para el oscilador: $U/\omega$ es función solo de
-$T/\omega$. Si además la entropía es función analítica de $U/\omega$ y se exige
-la tercera ley, la energía resulta
-$U=\tfrac{\hbar\omega}{2}\coth\!\left(\tfrac{\hbar\omega}{2kT}\right)$. A alta
-temperatura tiende a la equipartición $kT$, que da el límite de Rayleigh–Jeans,
-y a baja temperatura a la energía de punto cero $\hbar\omega/2$. Esa $U$ es la
-energía de Planck más $\hbar\omega/2$. La fórmula del inicio es la parte
-térmica, sin el punto cero, que es la que emite un cuerpo negro por encima del
-fondo (Boyer, _Eur. J. Phys._ 40, 025101, 2019, doi 10.1088/1361-6404/aaf45b; se
-leyó la versión arXiv:1809.09093).
+Each mode of the field is a harmonic oscillator, and Boyer derives the mean
+energy of a classical oscillator from thermodynamics alone. The first two laws
+give Wien's theorem, written for the oscillator: $U/\omega$ is a function of
+$T/\omega$ only. If the entropy is also an analytic function of $U/\omega$ and
+the third law holds, the energy is
+$U=\tfrac{\hbar\omega}{2}\coth\!\left(\tfrac{\hbar\omega}{2kT}\right)$. At high
+temperature it tends to the equipartition value $kT$, which gives the
+Rayleigh–Jeans limit, and at low temperature to the zero-point energy
+$\hbar\omega/2$. This $U$ is Planck's energy plus $\hbar\omega/2$. The formula
+at the top is the thermal part, without the zero point, which is what a black
+body emits above the background (Boyer, _Eur. J. Phys._ 40, 025101, 2019, doi
+10.1088/1361-6404/aaf45b; read in the arXiv version, arXiv:1809.09093).

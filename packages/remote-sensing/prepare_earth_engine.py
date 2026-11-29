@@ -22,45 +22,45 @@ PLACES = (
     {
         "id": "lima",
         "name": "Lima",
-        "description": "costa del Pacifico",
+        "description": "Pacific coast",
         "longitude": -77.0428,
         "latitude": -12.0464,
     },
     {
         "id": "cusco",
         "name": "Cusco",
-        "description": "Andes altos",
+        "description": "high Andes",
         "longitude": -71.9675,
         "latitude": -13.5319,
     },
     {
         "id": "iquitos",
         "name": "Iquitos",
-        "description": "Amazonia",
+        "description": "Amazon basin",
         "longitude": -73.2538,
         "latitude": -3.7437,
     },
 )
 
+# IGBP classes of MCD12Q1 LC_Type1, as named in the MODIS land cover user guide.
 LAND_COVER_LABELS = {
-    0: "cuerpos de agua",
-    1: "bosque siempreverde de coniferas",
-    2: "bosque siempreverde latifoliado",
-    3: "bosque deciduo de coniferas",
-    4: "bosque deciduo latifoliado",
-    5: "bosque mixto",
-    6: "matorral cerrado",
-    7: "matorral abierto",
-    8: "sabana arbolada",
-    9: "sabana",
-    10: "pastizal",
-    11: "humedal permanente",
-    12: "cultivos",
-    13: "urbano construido",
-    14: "mosaico cultivo-vegetacion natural",
-    15: "nieve y hielo",
-    16: "suelo desnudo",
-    17: "arbustos y pastizal",
+    1: "evergreen needleleaf forests",
+    2: "evergreen broadleaf forests",
+    3: "deciduous needleleaf forests",
+    4: "deciduous broadleaf forests",
+    5: "mixed forests",
+    6: "closed shrublands",
+    7: "open shrublands",
+    8: "woody savannas",
+    9: "savannas",
+    10: "grasslands",
+    11: "permanent wetlands",
+    12: "croplands",
+    13: "urban and built-up lands",
+    14: "cropland/natural vegetation mosaics",
+    15: "permanent snow and ice",
+    16: "barren",
+    17: "water bodies",
 }
 
 
@@ -140,7 +140,7 @@ def query_live_data() -> dict[str, Any]:
                 "dataset_id": LAND_COVER_DATASET,
                 "date": LAND_COVER_DATE,
                 "class_code": land_cover_code,
-                "class_name": LAND_COVER_LABELS.get(land_cover_code, "sin datos"),
+                "class_name": LAND_COVER_LABELS.get(land_cover_code, "no data"),
             }
         )
 

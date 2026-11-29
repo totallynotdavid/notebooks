@@ -21,7 +21,7 @@ from xml.dom import minidom
 import ee
 import numpy as np
 import rasterio
-from atmosfera import Atmospheric
+from atmosphere import Atmospheric
 from correction import (
     SCENE_NAME,
     load_clip,

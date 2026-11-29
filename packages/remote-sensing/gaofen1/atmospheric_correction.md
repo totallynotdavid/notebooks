@@ -2,15 +2,15 @@
 import tempfile
 from datetime import timedelta
 from pathlib import Path
-from xml.dom import minidom
 from types import SimpleNamespace
+from xml.dom import minidom
 
 import numpy as np
 from correction import (
     BIAS,
     GAIN,
     XML_PATH,
-    _sixs,
+    configure_sixs,
     load_clip,
     load_inputs,
     load_metadata,
@@ -18,189 +18,187 @@ from correction import (
 )
 from gf1pms import BANDS
 from Py6S import AtmosCorr, Wavelength
-from quire import cache, md
+from quire import cache, md, table
 from quire import plot as P
-from quire import table as tabla
 
-# Py6S borra la entrada temporal al terminar cada corrida. Usa el directorio
-# del artículo para no escribir en el directorio temporal del sistema.
+# Py6S deletes its temporary input after each run. Using the article's
+# directory keeps it out of the system temporary directory.
 tempfile.tempdir = str(Path(__file__).resolve().parent)
 
 
-def colores(rgb, bajo, alto):
-    """Colores hexadecimales de una imagen (3, filas, columnas) estirada entre bajo y alto."""
-    escala = np.clip((rgb - bajo) / (alto - bajo), 0, 1)
-    niveles = np.round(np.nan_to_num(escala) * 255).astype(int).reshape(3, -1)
-    return [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in niveles.T]
+def colours(rgb, low, high):
+    """Hex colours of a (3, rows, columns) image stretched between low and high."""
+    scaled = np.clip((rgb - low) / (high - low), 0, 1)
+    levels = np.round(np.nan_to_num(scaled) * 255).astype(int).reshape(3, -1)
+    return [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in levels.T]
 ```
 
-# Corrección atmosférica de una imagen GaoFen-1 con 6S
+# Atmospheric correction of a GaoFen-1 image with 6S
 
-El sensor PMS del satélite chino GaoFen-1 mide cuatro bandas multiespectrales:
-azul, verde, rojo e infrarrojo cercano (NIR). Lo que mide es la radiancia en el
-techo de la atmósfera, que mezcla la luz reflejada por la superficie con la que
-la atmósfera dispersa hacia el sensor. La corrección atmosférica estima la
-reflectancia de la superficie quitando ese aporte con el modelo 6S, presentado
-en [transferencia radiativa con 6S](../radiative-transfer-6s/).
+The PMS sensor on the Chinese GaoFen-1 satellite measures four multispectral
+bands: blue, green, red and near infrared (NIR). It measures radiance at the top
+of the atmosphere, which mixes the light the surface reflects with the light the
+atmosphere scatters towards the sensor. Atmospheric correction estimates the
+surface reflectance by removing that contribution with the 6S model, introduced
+in [radiative transfer with 6S](../radiative-transfer-6s/).
 
-El artículo usa un recorte de 512 × 512 píxeles de una escena GF-1D sobre la
-Amazonía peruana, cerca de Iquitos. La escena completa está en una carpeta de
-Google Drive; `prepare.py` la descarga, recorta el clip y consulta en Earth
-Engine los datos atmosféricos de la fecha.
+The article uses a 512 × 512 pixel clip of a GF-1D scene over the Peruvian
+Amazon, near Iquitos. The full scene is in a Google Drive folder. `prepare.py`
+downloads it, cuts the clip and queries Earth Engine for the atmosphere on the
+acquisition date.
 
-## La escena
+## The scene
 
 ```python
-sensor, perfil = load_clip()
+sensor, profile = load_clip()
 metadata = load_metadata()
-entradas = load_inputs()
-valores = entradas["values"]
+inputs = load_inputs()
+values = inputs["values"]
 ```
 
 ```python hidden
-def hora_solar(utc):
-    """Hora solar media en la longitud del centro de la escena."""
+def solar_time(utc):
+    """Mean solar time at the longitude of the scene centre."""
     local = utc + timedelta(hours=metadata["longitude"] / 15)
     return f"{local:%H:%M}"
 
 
 md(
     f"""
-    - Adquisición: {metadata["date"]:%Y-%m-%d %H:%M} UTC. El archivo XML da la
-      hora de China (UTC+8), que se convierte a UTC para 6S y Earth Engine.
-      Así la hora solar media en la escena es {hora_solar(metadata["date"])};
-      leída como UTC sería {hora_solar(metadata["date"] + timedelta(hours=8))},
-      y el sol no estaría a {metadata["solar_zenith"]:.0f}° del cenit.
-    - Centro de la escena: {abs(metadata["latitude"]):.3f}° S,
-      {abs(metadata["longitude"]):.3f}° O.
-    - Recorte: {sensor.shape[2]} × {sensor.shape[1]} píxeles de
-      {perfil["transform"].a:.0f} m, en `{perfil["crs"]}`.
-    - Ángulo cenital solar: {metadata["solar_zenith"]:.1f}°. Ángulo cenital
-      de observación: {metadata["view_zenith"]:.1f}°.
+    - Acquisition: {metadata["date"]:%Y-%m-%d %H:%M} UTC. The XML file gives
+      China Standard Time (UTC+8), which is converted to UTC for 6S and Earth
+      Engine. The mean solar time at the scene is then
+      {solar_time(metadata["date"])}. Read as UTC, it would be
+      {solar_time(metadata["date"] + timedelta(hours=8))}, and the Sun would
+      not be {metadata["solar_zenith"]:.0f}° from the zenith.
+    - Scene centre: {abs(metadata["latitude"]):.3f}° S,
+      {abs(metadata["longitude"]):.3f}° W.
+    - Clip: {sensor.shape[2]} × {sensor.shape[1]} pixels of
+      {profile["transform"].a:.0f} m, in `{profile["crs"]}`.
+    - Solar zenith angle: {metadata["solar_zenith"]:.1f}°. View zenith angle:
+      {metadata["view_zenith"]:.1f}°.
     """
 )
 ```
 
-## Calibración radiométrica
+## Radiometric calibration
 
-Cada píxel guarda un número digital (DN). El Centro de Satélites de Recursos de
-China (CRESDA) publica cada año, por satélite y banda, una ganancia $g$ y un
-desplazamiento que llevan el DN a radiancia en W m⁻² sr⁻¹ µm⁻¹: $L = g \cdot
-\mathrm{DN} + \text{desplazamiento}$. Para el PMS de GF-1D el desplazamiento
-es 0. Cada fila de la tabla de CRESDA vale para un modo de ganancia y un nivel
-de integración, y la que se usa debe coincidir con los del producto.
+Each pixel stores a digital number (DN). The China Centre for Resources
+Satellite Data and Application (CRESDA) publishes, every year and for each
+satellite and band, a gain $g$ and an offset that convert DN to radiance in W
+m⁻² sr⁻¹ µm⁻¹: $L = g \cdot \mathrm{DN} + \text{offset}$. For the GF-1D PMS the
+offset is 0. Each row of the CRESDA table applies to one gain mode and one
+integration level, and the row used must match those of the product.
 
 ```python hidden
 xml = minidom.parse(str(XML_PATH))
 
 
-def campo(nombre):
-    return xml.getElementsByTagName(nombre)[0].firstChild.data.strip()
+def field(name):
+    return xml.getElementsByTagName(name)[0].firstChild.data.strip()
 
 
 md(
     f"""
-    El XML de esta escena da los modos de ganancia `{campo("GainMode")}` y los
-    niveles de integración `{campo("IntegrationLevel")}`, banda por banda. En
-    las tablas 2 a 5 del archivo `GF1D.docx` de CRESDA (anexo 2, coeficientes
-    históricos de 2008 a 2025) coinciden con la segunda fila de 2020, la del
-    día 847 tras la puesta en órbita. Sus ganancias son las de
-    `correction.py`.
+    This scene's XML gives the gain modes `{field("GainMode")}` and the
+    integration levels `{field("IntegrationLevel")}`, band by band. In tables 2
+    to 5 of the CRESDA file `GF1D.docx` (annex 2, historical coefficients from
+    2008 to 2025) they match the second 2020 row, for day 847 after launch. Its
+    gains are the ones in `correction.py`.
     """
 )
 ```
 
-Tres errores cambian el resultado sin dar ningún aviso: dividir el DN entre la
-ganancia en lugar de multiplicarlo, usar los coeficientes de GF-1 en una escena
-de GF-1D y tomar la hora del XML como UTC.
+Three mistakes change the result without any warning: dividing the DN by the
+gain instead of multiplying, using the GF-1 coefficients on a GF-1D scene, and
+reading the XML time as UTC.
 
 ```python hidden
-NOMBRES = ["azul", "verde", "rojo", "NIR"]
-tabla(
-    ["banda", "intervalo (µm)", "ganancia", "DN mediano"],
+NAMES = ["blue", "green", "red", "NIR"]
+table(
+    ["band", "range (µm)", "gain", "median DN"],
     [
         [
-            nombre,
+            name,
             f"{BANDS[f'B{i + 1}'][0]:.3f}–{BANDS[f'B{i + 1}'][1]:.3f}",
             f"{GAIN[i]:.4f}",
             f"{np.median(sensor[i]):.0f}",
         ]
-        for i, nombre in enumerate(NOMBRES)
+        for i, name in enumerate(NAMES)
     ],
 )
 ```
 
-## La atmósfera de ese día
+## The atmosphere on the day
 
-6S necesita el estado de la atmósfera sobre la escena. `prepare.py` lo toma de
-Earth Engine en el centro de la escena y a la hora de adquisición:
+6S needs the state of the atmosphere over the scene. `prepare.py` takes it from
+Earth Engine at the scene centre and the acquisition time:
 
 ```python hidden
-fuentes = entradas["datasets"]
-tabla(
-    ["variable", "valor", "conjunto de Earth Engine"],
+sources = inputs["datasets"]
+table(
+    ["variable", "value", "Earth Engine dataset"],
     [
-        ["elevación (km)", valores["elevation_km"], f"`{fuentes['elevation']}`"],
+        ["elevation (km)", values["elevation_km"], f"`{sources['elevation']}`"],
         [
-            "vapor de agua (g/cm²)",
-            f"{valores['water_vapour_g_cm2']:.2f}",
-            f"`{fuentes['water_vapour']}`",
+            "water vapour (g/cm²)",
+            f"{values['water_vapour_g_cm2']:.2f}",
+            f"`{sources['water_vapour']}`",
         ],
-        ["ozono (cm-atm)", valores["ozone_atm_cm"], f"`{fuentes['ozone']}`"],
+        ["ozone (cm-atm)", values["ozone_atm_cm"], f"`{sources['ozone']}`"],
         [
-            "AOD a 550 nm",
-            valores["aerosol_optical_depth_550"],
-            f"`{fuentes['aerosol']}`",
+            "AOD at 550 nm",
+            values["aerosol_optical_depth_550"],
+            f"`{sources['aerosol']}`",
         ],
     ],
 )
 ```
 
-## Corrección con 6S
+## Correction with 6S
 
-6S se ejecuta una vez por banda, con la respuesta espectral del sensor. De cada
-corrida salen la radiancia de trayecto $L_p$ (luz que la atmósfera dispersa
-hacia el sensor), las transmitancias de subida por gases $T_g$ y por dispersión
-$T_s$, y la irradiancia directa y difusa en el suelo, $E_\mathrm{dir}$ y
-$E_\mathrm{dif}$. La reflectancia de la superficie es
+6S runs once per band, with the sensor's spectral response. Each run gives the
+path radiance $L_p$ (light the atmosphere scatters towards the sensor), the
+upward gaseous and scattering transmittances $T_g$ and $T_s$, and the direct and
+diffuse irradiance at the ground, $E_\mathrm{dir}$ and $E_\mathrm{dif}$. The
+surface reflectance is
 
 $$\rho = \frac{\pi \, (L - L_p)}{T_g \, T_s \, (E_\mathrm{dir} + E_\mathrm{dif})}$$
 
-La fórmula supone una superficie lambertiana y omite la luz que rebota entre el
-suelo y la atmósfera. La inversión lambertiana del propio 6S sí la incluye, con
-el albedo esférico $S$ de la atmósfera: calcula $y = x_a L - x_b$ y da $\rho = y
-/ (1 + S\,y)$, con coeficientes $x_a$ y $x_b$ que salen de la misma corrida.
+The formula assumes a Lambertian surface and leaves out the light that bounces
+between the ground and the atmosphere. 6S's own Lambertian inversion includes it
+through the atmosphere's spherical albedo $S$: it computes $y = x_a L - x_b$ and
+gives $\rho = y / (1 + S\,y)$, with coefficients $x_a$ and $x_b$ from the same
+run.
 
 ```python
 @cache
-def coeficientes_6s(banda, metadata, valores):
-    sixs = _sixs(metadata, {"values": valores})
-    sixs.wavelength = Wavelength(*BANDS[banda])
+def sixs_coefficients(band, metadata, values):
+    sixs = configure_sixs(metadata, {"values": values})
+    sixs.wavelength = Wavelength(*BANDS[band])
     sixs.run()
     o = sixs.outputs
     return SimpleNamespace(
-        trayecto=o.atmospheric_intrinsic_radiance,
+        path=o.atmospheric_intrinsic_radiance,
         gases=o.trans["global_gas"].upward,
-        dispersion=o.trans["total_scattering"].upward,
-        irradiancia=o.direct_solar_irradiance + o.diffuse_solar_irradiance,
-        # Factor que lleva la radiancia a reflectancia en el techo de la atmósfera.
+        scattering=o.trans["total_scattering"].upward,
+        irradiance=o.direct_solar_irradiance + o.diffuse_solar_irradiance,
+        # Factor that converts radiance to top-of-atmosphere reflectance.
         a_toa=o.apparent_reflectance / o.apparent_radiance,
     )
 
 
-coeficientes = [coeficientes_6s(f"B{i + 1}", metadata, valores) for i in range(4)]
-reflectancia = run_correction(sensor, metadata, entradas)
+coefficients = [sixs_coefficients(f"B{i + 1}", metadata, values) for i in range(4)]
+reflectance = run_correction(sensor, metadata, inputs)
 ```
 
 ```python hidden
-radiancia = sensor.astype(float) * GAIN[:, None, None] + BIAS[:, None, None]
-fraccion = [
-    c.trayecto / float(np.median(radiancia[i])) for i, c in enumerate(coeficientes)
-]
-tabla(
+radiance = sensor.astype(float) * GAIN[:, None, None] + BIAS[:, None, None]
+fraction = [c.path / float(np.median(radiance[i])) for i, c in enumerate(coefficients)]
+table(
     [
-        "banda",
-        "L mediana",
+        "band",
+        "median L",
         "L_p",
         "L_p / L",
         "T_g T_s",
@@ -208,14 +206,14 @@ tabla(
     ],
     [
         [
-            nombre,
-            f"{np.median(radiancia[i]):.1f}",
-            f"{c.trayecto:.1f}",
-            f"{fraccion[i]:.0%}",
-            f"{c.gases * c.dispersion:.3f}",
-            f"{c.irradiancia:.0f}",
+            name,
+            f"{np.median(radiance[i]):.1f}",
+            f"{c.path:.1f}",
+            f"{fraction[i]:.0%}",
+            f"{c.gases * c.scattering:.3f}",
+            f"{c.irradiance:.0f}",
         ]
-        for i, (nombre, c) in enumerate(zip(NOMBRES, coeficientes, strict=True))
+        for i, (name, c) in enumerate(zip(NAMES, coefficients, strict=True))
     ],
 )
 ```
@@ -223,107 +221,106 @@ tabla(
 ```python hidden
 md(
     f"""
-    Las radiancias están en W m⁻² sr⁻¹ µm⁻¹. En el azul, la radiancia de
-    trayecto es el {fraccion[0]:.0%} de la radiancia mediana que mide el
-    sensor: es luz dispersada por la atmósfera, no reflejada por el bosque. En
-    el NIR la fracción baja al {fraccion[3]:.0%}: la radiancia de trayecto cae
-    de {coeficientes[0].trayecto:.1f} a {coeficientes[3].trayecto:.1f} y la
-    radiancia medida sube a {np.median(radiancia[3]):.1f}.
+    Radiances are in W m⁻² sr⁻¹ µm⁻¹. In the blue, the path radiance is
+    {fraction[0]:.0%} of the median radiance the sensor measures: it is light
+    scattered by the atmosphere, not reflected by the forest. In the NIR the
+    fraction falls to {fraction[3]:.0%}: the path radiance drops from
+    {coefficients[0].path:.1f} to {coefficients[3].path:.1f} and the measured
+    radiance rises to {np.median(radiance[3]):.1f}.
     """
 )
 ```
 
 ```python hidden
 @cache
-def inversion_6s(banda, radiancia_mediana, metadata, valores):
-    sixs = _sixs(metadata, {"values": valores})
-    sixs.wavelength = Wavelength(*BANDS[banda])
-    sixs.atmos_corr = AtmosCorr.AtmosCorrLambertianFromRadiance(radiancia_mediana)
+def sixs_inversion(band, median_radiance, metadata, values):
+    sixs = configure_sixs(metadata, {"values": values})
+    sixs.wavelength = Wavelength(*BANDS[band])
+    sixs.atmos_corr = AtmosCorr.AtmosCorrLambertianFromRadiance(median_radiance)
     sixs.run()
     o = sixs.outputs
-    y = o.coef_xa * radiancia_mediana - o.coef_xb
+    y = o.coef_xa * median_radiance - o.coef_xb
     return y / (1 + o.coef_xc * y)
 
 
 def formula(i):
-    c = coeficientes[i]
-    L = float(np.median(radiancia[i]))
-    return np.pi * (L - c.trayecto) / (c.gases * c.dispersion * c.irradiancia)
+    c = coefficients[i]
+    L = float(np.median(radiance[i]))
+    return np.pi * (L - c.path) / (c.gases * c.scattering * c.irradiance)
 
 
-propia = [
-    inversion_6s(f"B{i + 1}", float(np.median(radiancia[i])), metadata, valores)
+inversion = [
+    sixs_inversion(f"B{i + 1}", float(np.median(radiance[i])), metadata, values)
     for i in range(4)
 ]
 md(
     f"""
-    En el píxel de radiancia mediana, la fórmula y la inversión de 6S dan
-    {"; ".join(f"{formula(i):.4f} y {propia[i]:.4f} en el {n}" for i, n in enumerate(NOMBRES))}.
-    En el NIR, la banda de mayor reflectancia, la fórmula da un
-    {formula(3) / propia[3] - 1:.0%} más que 6S.
+    At the pixel of median radiance, the formula and the 6S inversion give
+    {"; ".join(f"{formula(i):.4f} and {inversion[i]:.4f} in the {n}" for i, n in enumerate(NAMES))}.
+    In the NIR, the band with the highest reflectance, the formula gives
+    {formula(3) / inversion[3] - 1:.0%} more than 6S.
     """
 )
 ```
 
-## Reflectancia de la superficie
+## Surface reflectance
 
 ```python hidden
-tabla(
-    ["banda", "media", "mediana", "máximo"],
+table(
+    ["band", "mean", "median", "maximum"],
     [
         [
-            nombre,
-            f"{np.nanmean(reflectancia[i]):.3f}",
-            f"{np.nanmedian(reflectancia[i]):.3f}",
-            f"{np.nanmax(reflectancia[i]):.3f}",
+            name,
+            f"{np.nanmean(reflectance[i]):.3f}",
+            f"{np.nanmedian(reflectance[i]):.3f}",
+            f"{np.nanmax(reflectance[i]):.3f}",
         ]
-        for i, nombre in enumerate(NOMBRES)
+        for i, name in enumerate(NAMES)
     ],
 )
 ```
 
 ```python hidden
-toa = radiancia * np.array([c.a_toa for c in coeficientes])[:, None, None]
+toa = radiance * np.array([c.a_toa for c in coefficients])[:, None, None]
 
 
-def mediana_rgb(imagen):
-    return ", ".join(f"{float(np.nanmedian(imagen[i])):.3f}" for i in (2, 1, 0))
+def median_rgb(image):
+    return ", ".join(f"{float(np.nanmedian(image[i])):.3f}" for i in (2, 1, 0))
 
 
 md(
     f"""
-    Para comparar antes y después hace falta la misma magnitud en las dos
-    imágenes. 6S da el factor que lleva la radiancia a reflectancia en el techo
-    de la atmósfera (TOA). En el azul, la reflectancia mediana es
-    {np.median(toa[0]):.3f} en el TOA y {np.nanmedian(reflectancia[0]):.3f} en
-    la superficie. Las dos composiciones en color verdadero usan la misma
-    escala, de 0 a 0.15, y muestran un píxel de cada cuatro. Las medianas de
-    rojo, verde y azul son {mediana_rgb(toa)} en el TOA, donde domina el azul
-    que dispersa la atmósfera, y {mediana_rgb(reflectancia)} en la superficie,
-    donde domina el verde.
+    A before-and-after comparison needs the same quantity in both images. 6S
+    gives the factor that converts radiance to top-of-atmosphere (TOA)
+    reflectance. In the blue, the median reflectance is {np.median(toa[0]):.3f}
+    at the TOA and {np.nanmedian(reflectance[0]):.3f} at the surface. The two
+    true-colour composites use the same scale, from 0 to 0.15, and show one
+    pixel in four. The red, green and blue medians are {median_rgb(toa)} at the
+    TOA, where the blue the atmosphere scatters dominates, and
+    {median_rgb(reflectance)} at the surface, where green dominates.
     """
 )
 ```
 
 ```python hidden
-paso = 4
-alto, ancho = sensor.shape[1] // paso, sensor.shape[2] // paso
+step = 4
+view_height, view_width = sensor.shape[1] // step, sensor.shape[2] // step
 
 
-def composicion(imagen, titulo):
-    rgb = imagen[[2, 1, 0], ::paso, ::paso].astype(float)
+def composite(image, title):
+    rgb = image[[2, 1, 0], ::step, ::step].astype(float)
     return P.figure(
         P.raster(
-            fill=colores(rgb, 0.0, 0.15),
-            width=ancho,
-            height=alto,
+            fill=colours(rgb, 0.0, 0.15),
+            width=view_width,
+            height=view_height,
             x1=0,
             y1=0,
             x2=sensor.shape[2],
             y2=sensor.shape[1],
             imageRendering="pixelated",
         ),
-        title=titulo,
+        title=title,
         x={"axis": None},
         y={"axis": None, "domain": [sensor.shape[1], 0]},
         aspectRatio=1,
@@ -332,33 +329,32 @@ def composicion(imagen, titulo):
 
 
 P.grid(
-    composicion(toa, "Reflectancia en el techo de la atmósfera"),
-    composicion(reflectancia, "Reflectancia de la superficie (6S)"),
+    composite(toa, "Top-of-atmosphere reflectance"),
+    composite(reflectance, "Surface reflectance (6S)"),
 )
 ```
 
 ## NDVI
 
-Con la reflectancia corregida el NDVI ya es una magnitud física de la
-superficie:
+With corrected reflectance, the NDVI is a physical property of the surface:
 
 ```python
-ndvi = (reflectancia[3] - reflectancia[2]) / (reflectancia[3] + reflectancia[2])
+ndvi = (reflectance[3] - reflectance[2]) / (reflectance[3] + reflectance[2])
 ```
 
 ```python hidden
 P.figure(
     P.raster(
-        fill=ndvi[::paso, ::paso].ravel(),
-        width=ancho,
-        height=alto,
+        fill=ndvi[::step, ::step].ravel(),
+        width=view_width,
+        height=view_height,
         x1=0,
         y1=0,
         x2=sensor.shape[2],
         y2=sensor.shape[1],
         imageRendering="pixelated",
     ),
-    title="NDVI de la reflectancia corregida",
+    title="NDVI of the corrected reflectance",
     color={"scheme": "BrBG", "domain": [-1, 1], "legend": True, "label": "NDVI"},
     x={"axis": None},
     y={"axis": None, "domain": [sensor.shape[1], 0]},
@@ -369,16 +365,15 @@ P.figure(
 ```
 
 ```python hidden
-rio = ndvi < 0.2
+river = ndvi < 0.2
 md(
     f"""
-    La mediana del NDVI es {float(np.nanmedian(ndvi)):.2f} y el
-    {float(np.nanmean(ndvi > 0.6)):.0%} de los píxeles supera 0.6. Los píxeles
-    con NDVI menor que 0.2 son el
-    {float(rio.mean()):.0%} del recorte. Su NDVI mediano es
-    {round(float(np.nanmedian(ndvi[rio])), 2) + 0.0:.2f}: reflejan casi lo mismo en el rojo
-    ({float(np.nanmedian(reflectancia[2][rio])):.2f}) que en el NIR
-    ({float(np.nanmedian(reflectancia[3][rio])):.2f}).
+    The median NDVI is {float(np.nanmedian(ndvi)):.2f}, and
+    {float(np.nanmean(ndvi > 0.6)):.0%} of the pixels exceed 0.6. Pixels with
+    an NDVI below 0.2 are {float(river.mean()):.0%} of the clip. Their median
+    NDVI is {round(float(np.nanmedian(ndvi[river])), 2) + 0.0:.2f}: they reflect
+    almost as much in the red ({float(np.nanmedian(reflectance[2][river])):.2f})
+    as in the NIR ({float(np.nanmedian(reflectance[3][river])):.2f}).
     """
 )
 ```
