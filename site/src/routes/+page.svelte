@@ -74,13 +74,13 @@
 	<main class="main">
 		{#if filtered.length === 0}
 			<div class="empty">
-				<p class="empty__message">Ningún artículo coincide con estos filtros.</p>
+				<p class="empty__message">No article matches these filters.</p>
 				<button
 					class="empty__reset"
 					type="button"
 					onclick={() => update(EMPTY_FILTERS)}
 				>
-					Quitar filtros
+					Clear filters
 				</button>
 			</div>
 		{:else}

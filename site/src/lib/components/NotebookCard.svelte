@@ -8,11 +8,8 @@
 </script>
 
 <a class="card" href={resolve('/[topic]/[id]', { topic, id })}>
-	<div class="card__body">
-		<h4 class="card__title">{notebook.title}</h4>
-		<p class="card__summary">{notebook.summary}</p>
-	</div>
-	<span class="card__path" title={notebook.path}>{notebook.path}</span>
+	<h4 class="card__title">{notebook.title}</h4>
+	<p class="card__summary">{notebook.summary}</p>
 </a>
 
 <style>
@@ -22,8 +19,7 @@
 		min-width: 0;
 		max-width: 22rem;
 		flex-direction: column;
-		justify-content: space-between;
-		gap: 1.25rem;
+		gap: 0.5rem;
 		padding: 1.35rem;
 		background: var(--deemphasized);
 		border: 2px solid var(--card-border);
@@ -48,11 +44,6 @@
 	.card:visited {
 		color: var(--content-secondary);
 	}
-	.card__body {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
 	.card__title {
 		margin: 0;
 		font-size: var(--text-title);
@@ -64,22 +55,9 @@
 		color: var(--accent);
 	}
 	.card__summary {
-		display: -webkit-box;
-		-webkit-line-clamp: 3;
-		line-clamp: 3;
-		-webkit-box-orient: vertical;
-		overflow: hidden;
 		margin: 0;
 		line-height: 1.5;
 		color: var(--content-secondary);
-	}
-	.card__path {
-		overflow: hidden;
-		font-family: var(--font-mono);
-		font-size: var(--text-label);
-		color: var(--content-secondary);
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

@@ -22,12 +22,13 @@ raise ValueError("boom")
 def catalog_entry(path: str) -> Notebook:
     return Notebook(
         topic_id="numerical-methods",
-        topic="Fundamentos numericos",
-        title="Titulo de prueba",
-        summary="Resumen de prueba",
+        topic="Numerical methods",
+        topic_summary="Test topic",
+        title="Test article",
+        summary="Test summary",
         path=path,
         package_dir="packages/numerical-methods",
-        slug="numerical-methods/prueba",
+        slug="numerical-methods/test",
     )
 
 

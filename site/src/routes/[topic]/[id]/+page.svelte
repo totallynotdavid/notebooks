@@ -20,6 +20,11 @@
 
 	const hasCode = $derived(data.blocks.some((block) => block.type !== 'html' && block.html));
 
+	const articleUrl = (slug: string) => {
+		const [topic, id] = slug.split('/');
+		return resolve('/[topic]/[id]', { topic, id });
+	};
+
 	const figureUrl = (figure: number) => {
 		const [topic, id] = data.notebook.slug.split('/');
 		return resolve('/[topic]/[id]/figures/[figure].json', {
@@ -64,9 +69,25 @@
 			{/each}
 		{/if}
 	{/each}
-	<footer class="source">
-		<a href={data.notebook.sourceUrl}>Fuente del artículo en GitHub</a>
-		<a href={resolve('/')}>Todos los artículos</a>
+	<footer class="end">
+		<nav class="pager" aria-label="More articles">
+			{#if data.previous}
+				<a class="pager__link" href={articleUrl(data.previous.slug)}>
+					<span class="pager__label">← Previous</span>
+					<span class="pager__title">{data.previous.title}</span>
+				</a>
+			{/if}
+			{#if data.next}
+				<a class="pager__link pager__link--next" href={articleUrl(data.next.slug)}>
+					<span class="pager__label">Next →</span>
+					<span class="pager__title">{data.next.title}</span>
+				</a>
+			{/if}
+		</nav>
+		<div class="source">
+			<a href={data.notebook.sourceUrl}>Article source on GitHub</a>
+			<a href={resolve('/')}>All articles</a>
+		</div>
 	</footer>
 </main>
 {/key}
@@ -93,11 +114,51 @@
 	.article > :global(.wide) {
 		grid-column: wide;
 	}
+	.end {
+		display: flex;
+		flex-direction: column;
+		gap: 1.5rem;
+		margin-top: 2.5rem;
+	}
+	.pager {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+		gap: 1rem;
+	}
+	.pager__link {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		padding: 1rem 1.1rem;
+		border: 2px solid var(--card-border);
+		background: var(--deemphasized);
+		color: var(--content);
+		transition: border-color 150ms ease-out;
+	}
+	.pager__link:hover {
+		border-color: var(--content);
+		text-decoration: none;
+	}
+	.pager__link:hover .pager__title {
+		color: var(--accent);
+	}
+	.pager__link--next {
+		grid-column: -2;
+		text-align: right;
+	}
+	.pager__label {
+		font-family: var(--font-mono);
+		font-size: var(--text-label);
+		color: var(--content-secondary);
+	}
+	.pager__title {
+		font-weight: 700;
+		line-height: 1.3;
+	}
 	.source {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem 1.5rem;
-		margin-top: 2rem;
 		padding-top: 1.25rem;
 		border-top: 1px solid var(--line);
 		font-family: var(--font-mono);

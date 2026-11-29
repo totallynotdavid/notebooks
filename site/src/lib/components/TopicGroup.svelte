@@ -8,7 +8,7 @@
 <section class="topic" id={topic.id}>
 	<div class="topic__head">
 		<h2 class="topic__title">{topic.title}</h2>
-		<a class="topic__folder" href={topic.folderUrl} target="_blank" rel="external noopener">Código en GitHub ↗</a>
+		<p class="topic__summary">{topic.summary}</p>
 	</div>
 
 	<div class="cards">
@@ -25,10 +25,8 @@
 	}
 	.topic__head {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 0.5rem 1rem;
+		flex-direction: column;
+		gap: 0.35rem;
 		padding-bottom: 0.6rem;
 		border-bottom: 2px solid var(--content);
 		margin-bottom: 1.75rem;
@@ -36,15 +34,10 @@
 	.topic__title {
 		margin: 0;
 	}
-	.topic__folder {
-		font-family: var(--font-mono);
-		font-weight: 500;
-		font-size: var(--text-label);
+	.topic__summary {
+		margin: 0;
+		max-width: 60ch;
 		color: var(--content-secondary);
-		white-space: nowrap;
-	}
-	.topic__folder:hover {
-		color: var(--accent);
 	}
 	.cards {
 		display: flex;

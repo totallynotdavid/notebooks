@@ -5,14 +5,13 @@ export interface Notebook {
   title: string;
   summary: string;
   slug: string;
-  path: string;
   sourceUrl: string;
 }
 
 export interface Topic {
   id: string;
   title: string;
-  folderUrl: string;
+  summary: string;
   notebooks: Notebook[];
 }
 
@@ -23,198 +22,176 @@ export interface Site {
 }
 
 export const site: Site = {
-  "title": "Física computacional",
-  "description": "Artículos de física computacional: métodos numéricos, sistemas dinámicos, física estadística, teledetección y geofísica.",
+  "title": "Computational physics",
+  "description": "Worked articles in computational physics: numerical methods, dynamical systems, statistical physics, remote sensing and geophysics. Each one runs its own Python.",
   "repository": "https://github.com/totallynotdavid/notebooks"
 };
 
 export const topics: Topic[] = [
   {
     "id": "numerical-methods",
-    "title": "Métodos numéricos",
-    "folderUrl": "https://github.com/totallynotdavid/notebooks/tree/master/packages/numerical-methods",
+    "title": "Numerical methods",
+    "summary": "How a computer represents numbers, and the errors that come with differentiating, solving, interpolating and integrating them.",
     "notebooks": [
       {
-        "title": "Error de punto flotante",
-        "summary": "La representación binaria con float.hex, el épsilon de máquina con numpy.finfo, y cómo difieren float32 y float64 al sumar, restar y acumular.",
+        "title": "Floating-point error",
+        "summary": "How a float stores a number in binary, what machine epsilon means, and why float32 and float64 disagree after adding, subtracting and accumulating.",
         "slug": "numerical-methods/floating-point",
-        "path": "packages/numerical-methods/punto_flotante.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/punto_flotante.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/floating_point.md"
       },
       {
-        "title": "Derivación numérica",
-        "summary": "Diferencias hacia adelante, hacia atrás y centradas, el error frente a h con su orden y su piso de redondeo, y la extrapolación de Richardson.",
+        "title": "Numerical differentiation",
+        "summary": "Forward, backward and centred differences, why the error first falls with the step h and then rises again, and how Richardson extrapolation gains accuracy.",
         "slug": "numerical-methods/numerical-differentiation",
-        "path": "packages/numerical-methods/derivacion_numerica.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/derivacion_numerica.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/numerical_differentiation.md"
       },
       {
-        "title": "Solución de ecuaciones no lineales",
-        "summary": "Bisección, falsa posición y el método de Newton con sus curvas de convergencia, el orden observado y el caso de una raíz múltiple.",
+        "title": "Solving nonlinear equations",
+        "summary": "Bisection, false position and Newton's method compared by how fast they converge, and why Newton slows down at a repeated root.",
         "slug": "numerical-methods/root-finding",
-        "path": "packages/numerical-methods/raices.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/raices.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/root_finding.md"
       },
       {
-        "title": "Interpolación polinomial",
-        "summary": "Lagrange, diferencias divididas de Newton y diferencias finitas, y el fenómeno de Runge con nodos equiespaciados y de Chebyshev.",
+        "title": "Polynomial interpolation",
+        "summary": "Three ways to build the same interpolating polynomial, and why equally spaced nodes make it oscillate at the edges while Chebyshev nodes do not.",
         "slug": "numerical-methods/interpolation",
-        "path": "packages/numerical-methods/interpolacion.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/interpolacion.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/interpolation.md"
       },
       {
-        "title": "Integración de Monte Carlo",
-        "summary": "El estimador de Monte Carlo en NumPy, su error que cae como 1/sqrt(N), y la reducción de varianza por muestreo de importancia.",
+        "title": "Monte Carlo integration",
+        "summary": "Estimating an integral from random samples, why the error falls as 1/√N in any dimension, and how importance sampling lowers it.",
         "slug": "numerical-methods/monte-carlo",
-        "path": "packages/numerical-methods/monte_carlo.md",
         "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/monte_carlo.md"
       }
     ]
   },
   {
     "id": "dynamics",
-    "title": "Dinámica y ecuaciones diferenciales",
-    "folderUrl": "https://github.com/totallynotdavid/notebooks/tree/master/packages/dynamics",
+    "title": "Dynamics and differential equations",
+    "summary": "Pendulums, springs, chaos and heat flow, solved step by step and checked against what each system must conserve.",
     "notebooks": [
       {
-        "title": "Péndulo simple",
-        "summary": "El período exacto con la integral elíptica completa frente a las oscilaciones pequeñas, y la deriva de energía con Verlet de velocidades y RK4.",
+        "title": "The simple pendulum",
+        "summary": "The exact period of a pendulum at any amplitude against the small-angle formula, and which integrator keeps its energy constant over long runs.",
         "slug": "dynamics/simple-pendulum",
-        "path": "packages/dynamics/pendulo_simple.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/pendulo_simple.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/simple_pendulum.md"
       },
       {
-        "title": "Dos masas y tres resortes",
-        "summary": "Los modos normales desde un problema de autovalores, y la serie temporal con RK4 que los muestra.",
+        "title": "Two masses and three springs",
+        "summary": "How an eigenvalue problem gives the normal modes of two coupled masses, and how a simulated time series shows those modes.",
         "slug": "dynamics/three-springs",
-        "path": "packages/dynamics/tres_resortes.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/tres_resortes.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/three_springs.md"
       },
       {
-        "title": "Péndulo doble",
-        "summary": "Un péndulo doble caótico con Euler y RK4, la deriva de energía de cada método, y un exponente de Lyapunov a partir de dos trayectorias cercanas.",
+        "title": "The double pendulum",
+        "summary": "A chaotic double pendulum: why Euler's method gains energy where RK4 does not, and how fast two nearly identical starts drift apart.",
         "slug": "dynamics/double-pendulum",
-        "path": "packages/dynamics/pendulo_doble.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/pendulo_doble.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/double_pendulum.md"
       },
       {
-        "title": "Atractor de Lorenz",
-        "summary": "El sistema de Lorenz integrado con RK4: el atractor, su mayor exponente de Lyapunov, el mapa de los máximos de z y la bifurcación en rho.",
+        "title": "The Lorenz attractor",
+        "summary": "Lorenz's three equations of convection: the butterfly-shaped attractor, how quickly nearby trajectories separate, and how the system turns chaotic as ρ grows.",
         "slug": "dynamics/lorenz-attractor",
-        "path": "packages/dynamics/atractor_de_lorenz.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/atractor_de_lorenz.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/lorenz_attractor.md"
       },
       {
-        "title": "Ecuación de calor en una dimensión",
-        "summary": "La ecuación de calor 1D con diferencias finitas: el esquema explícito con r = 0.4, 0.5 y 0.6 (inestable), Crank-Nicolson y la solución de Fourier.",
+        "title": "The heat equation in one dimension",
+        "summary": "Heat spreading along a rod with finite differences: why the explicit scheme blows up above r = 0.5, and how Crank-Nicolson and the Fourier solution compare.",
         "slug": "dynamics/heat-equation",
-        "path": "packages/dynamics/edp_calor.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/edp_calor.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/heat_equation.md"
       }
     ]
   },
   {
     "id": "statistical-physics",
-    "title": "Física estadística y molecular",
-    "folderUrl": "https://github.com/totallynotdavid/notebooks/tree/master/packages/statistical-physics",
+    "title": "Statistical physics and molecular dynamics",
+    "summary": "Systems with many particles, studied by random sampling and by integrating every particle's motion.",
     "notebooks": [
       {
-        "title": "Volumen de la hiperesfera",
-        "summary": "Monte Carlo por rechazo para el volumen de la bola unitaria frente a la fórmula exacta, y por qué la tasa de aceptación se desploma al crecer la dimensión.",
+        "title": "The volume of a hypersphere",
+        "summary": "Estimating the volume of a ball in n dimensions by throwing random points, and why almost every point misses once n grows past ten.",
         "slug": "statistical-physics/hypersphere-volume",
-        "path": "packages/statistical-physics/volumen_hiperesfera.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/statistical-physics/volumen_hiperesfera.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/statistical-physics/hypersphere_volume.md"
       },
       {
-        "title": "Modelo de Ising 3D",
-        "summary": "Muestreo de Metropolis del modelo de Ising 3D en varias redes: magnetización, energía, susceptibilidad, calor específico y el cruce del cumulante de Binder que ubica la temperatura crítica.",
+        "title": "The 3D Ising model",
+        "summary": "A magnet as a lattice of spins sampled with Metropolis: magnetisation, energy and susceptibility across the transition, and how the Binder cumulant locates the critical temperature.",
         "slug": "statistical-physics/ising-model",
-        "path": "packages/statistical-physics/modelo_de_ising.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/statistical-physics/modelo_de_ising.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/statistical-physics/ising_model.md"
       },
       {
-        "title": "Argón líquido y cúmulos de potasio",
-        "summary": "Lennard-Jones con Verlet de velocidades y condiciones periódicas: energía, temperatura, g(r) y difusión; luego un potencial de enlace fuerte para cúmulos de K.",
+        "title": "Liquid argon and potassium clusters",
+        "summary": "Molecular dynamics of liquid argon with the Lennard-Jones potential: energy, temperature, structure and diffusion. Then a tight-binding model for small potassium clusters.",
         "slug": "statistical-physics/argon-and-potassium",
-        "path": "packages/statistical-physics/argon_y_potasio.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/statistical-physics/argon_y_potasio.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/statistical-physics/argon_and_potassium.md"
       }
     ]
   },
   {
     "id": "remote-sensing",
-    "title": "Radiación y teledetección",
-    "folderUrl": "https://github.com/totallynotdavid/notebooks/tree/master/packages/remote-sensing",
+    "title": "Radiation and remote sensing",
+    "summary": "From the light a body emits to what a satellite records after that light crosses the atmosphere.",
     "notebooks": [
       {
-        "title": "Curva de Planck",
-        "summary": "La ley de Planck con sus límites de Rayleigh-Jeans y de Wien, la ley de desplazamiento de Wien, y la ley de Stefan-Boltzmann por integración numérica.",
+        "title": "The Planck curve",
+        "summary": "Planck's law of thermal radiation, the two classical limits it replaced, and Wien's and Stefan-Boltzmann's laws recovered from it numerically.",
         "slug": "remote-sensing/planck-curve",
-        "path": "packages/remote-sensing/curva_de_planck.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/curva_de_planck.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/planck_curve.md"
       },
       {
-        "title": "Transferencia radiativa con 6S",
-        "summary": "Transferencia radiativa en la atmósfera con el modelo 6S a través de Py6S.",
+        "title": "Radiative transfer with 6S",
+        "summary": "How the atmosphere scatters and absorbs sunlight before a satellite sees it, computed with the 6S model through Py6S.",
         "slug": "remote-sensing/radiative-transfer-6s",
-        "path": "packages/remote-sensing/transferencia_radiativa_6s.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/transferencia_radiativa_6s.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/radiative_transfer_6s.md"
       },
       {
-        "title": "Earth Engine en el Perú",
-        "summary": "Elevación SRTM, cobertura del suelo y temperatura de superficie MODIS sobre Lima, Cusco e Iquitos con Google Earth Engine.",
+        "title": "Earth Engine over Peru",
+        "summary": "Elevation, land cover and land surface temperature for Lima, Cusco and Iquitos, queried from Google Earth Engine.",
         "slug": "remote-sensing/earth-engine-peru",
-        "path": "packages/remote-sensing/earth_engine_peru.md",
         "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/earth_engine_peru.md"
       },
       {
-        "title": "Lectura de un raster Landsat con rasterio",
-        "summary": "Una escena Landsat con rasterio: metadatos, bandas y el enmascarado de los valores NoData.",
+        "title": "Reading a Landsat scene with rasterio",
+        "summary": "What a Landsat raster file holds: its metadata and bands, and how to mask the pixels that carry no data.",
         "slug": "remote-sensing/landsat-rasterio",
-        "path": "packages/remote-sensing/landsat_rasterio.md",
         "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/landsat_rasterio.md"
       },
       {
-        "title": "Corrección atmosférica de GaoFen-1",
-        "summary": "Corrección atmosférica de imágenes GaoFen-1 con 6S y rasterio.",
+        "title": "Atmospheric correction of GaoFen-1",
+        "summary": "Turning raw GaoFen-1 satellite counts into surface reflectance by removing the atmosphere's contribution with 6S.",
         "slug": "remote-sensing/gaofen1-atmospheric-correction",
-        "path": "packages/remote-sensing/gaofen1/correccion_atmosferica_gaofen1.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/gaofen1/correccion_atmosferica_gaofen1.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/gaofen1/atmospheric_correction.md"
       }
     ]
   },
   {
     "id": "geophysics",
-    "title": "Tierra sólida y peligros",
-    "folderUrl": "https://github.com/totallynotdavid/notebooks/tree/master/packages/geophysics",
+    "title": "Earthquakes, tsunamis and landslides",
+    "summary": "Seismic records, the tsunami a fault can raise, and the landslide inventory of an Andean region, all from public Peruvian and global data.",
     "notebooks": [
       {
-        "title": "Adquisición de registros sísmicos",
-        "summary": "Los servicios web FDSN desde obspy.clients.fdsn: metadatos StationXML y trazas miniSEED del sismo de Pisco de 2007, escritos como los registros SAC que procesa el siguiente artículo.",
+        "title": "Downloading seismic records",
+        "summary": "How to request station metadata and waveforms of the 2007 Pisco earthquake from FDSN web services, and save them as the SAC records the next article processes.",
         "slug": "geophysics/fdsn-acquisition",
-        "path": "packages/geophysics/adquisicion_fdsn.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/adquisicion_fdsn.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/fdsn_acquisition.md"
       },
       {
-        "title": "Registros SAC con ObsPy",
-        "summary": "Registros del sismo de Pisco de 2007: una sección de registros por distancia, espectros y la detección de la onda P con STA/LTA.",
+        "title": "Processing SAC records with ObsPy",
+        "summary": "The 2007 Pisco earthquake seen by many stations: a record section by distance, the spectrum of each trace, and automatic P-wave picking with STA/LTA.",
         "slug": "geophysics/sac-processing",
-        "path": "packages/geophysics/procesamiento_sac.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/procesamiento_sac.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/sac_processing.md"
       },
       {
-        "title": "Condición inicial de un tsunami",
-        "summary": "El levantamiento del fondo marino con el modelo de Okada para el sismo de Pisco de 2007, y la superficie del mar que levanta a través del filtro de Kajiura.",
+        "title": "From fault slip to tsunami",
+        "summary": "How the 2007 Pisco earthquake lifted the seafloor, computed with the Okada model, and the sea surface that uplift raises once the water column smooths it.",
         "slug": "geophysics/fault-to-tsunami",
-        "path": "packages/geophysics/deformacion_tsunami.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/deformacion_tsunami.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/fault_to_tsunami.md"
       },
       {
-        "title": "Movimientos en masa en Áncash",
-        "summary": "El inventario de peligros geológicos del INGEMMET para Áncash: tipos de movimiento en masa, las provincias más afectadas, un mapa y los factores detrás de los flujos de detritos.",
+        "title": "Landslides in Áncash",
+        "summary": "INGEMMET's inventory of geological hazards in Áncash: which kinds of mass movement occur, which provinces suffer most, and what drives its debris flows.",
         "slug": "geophysics/ancash-landslides",
-        "path": "packages/geophysics/peligros_geologicos_ancash.md",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/peligros_geologicos_ancash.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/ancash_landslides.md"
       }
     ]
   }

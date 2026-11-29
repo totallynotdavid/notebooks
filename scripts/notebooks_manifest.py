@@ -28,6 +28,7 @@ class SiteConfig:
 class Notebook:
     topic_id: str
     topic: str
+    topic_summary: str
     title: str
     summary: str
     path: str
@@ -64,6 +65,7 @@ def expand_notebooks(topics: list[dict]) -> list[Notebook]:
                 Notebook(
                     topic_id=topic_id,
                     topic=topic["title"],
+                    topic_summary=topic["summary"],
                     title=entry["title"],
                     summary=entry["summary"],
                     path=f"{package_dir}/{entry['file'].strip('/')}",
@@ -115,14 +117,13 @@ export interface Notebook {
   title: string;
   summary: string;
   slug: string;
-  path: string;
   sourceUrl: string;
 }
 
 export interface Topic {
   id: string;
   title: string;
-  folderUrl: string;
+  summary: string;
   notebooks: Notebook[];
 }
 
@@ -169,7 +170,7 @@ def build_topics(site: SiteConfig, notebooks: list[Notebook]) -> list[dict]:
             {
                 "id": notebook.topic_id,
                 "title": notebook.topic,
-                "folderUrl": folder_url(site, notebook),
+                "summary": notebook.topic_summary,
                 "notebooks": [],
             },
         )
@@ -182,14 +183,9 @@ def notebook_data(site: SiteConfig, notebook: Notebook) -> dict:
         "title": notebook.title,
         "summary": notebook.summary,
         "slug": notebook.slug,
-        "path": notebook.path,
         "sourceUrl": source_url(site, notebook),
     }
 
 
 def source_url(site: SiteConfig, notebook: Notebook) -> str:
     return f"{site.repository}/blob/{site.branch}/{quote(notebook.path)}"
-
-
-def folder_url(site: SiteConfig, notebook: Notebook) -> str:
-    return f"{site.repository}/tree/{site.branch}/{quote(notebook.package_dir)}"

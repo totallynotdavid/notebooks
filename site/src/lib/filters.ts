@@ -37,9 +37,7 @@ export function applyFilters(topics: Topic[], filters: Filters): Topic[] {
       const notebooks = topic.notebooks.filter(
         (notebook) =>
           !needle ||
-          fold(
-            `${notebook.title} ${notebook.summary} ${notebook.path}`,
-          ).includes(needle),
+          fold(`${notebook.title} ${notebook.summary}`).includes(needle),
       );
       return notebooks.length > 0 ? [{ ...topic, notebooks }] : [];
     });

@@ -22,7 +22,7 @@ def run_notebook(name: str) -> dict:
 class HypersphereTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.defs = run_notebook("volumen_hiperesfera")
+        cls.defs = run_notebook("hypersphere_volume")
 
     def test_monte_carlo_agrees_with_the_exact_formula(self):
         d = self.defs
@@ -44,7 +44,7 @@ class HypersphereTest(unittest.TestCase):
 class IsingTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.defs = run_notebook("modelo_de_ising")
+        cls.defs = run_notebook("ising_model")
 
     def test_running_energy_matches_the_final_lattice(self):
         rng = np.random.default_rng(3)

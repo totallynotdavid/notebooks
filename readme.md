@@ -1,23 +1,23 @@
 # Notebooks
 
-Notebooks is a collection of computational physics notebooks, written in
-Spanish. Each one works through a physics or geoscience problem in Python, and
-readers can run and inspect every computation. Set up the workspace and run the
-simple pendulum article:
+Notebooks is a collection of computational physics notebooks. Each one works
+through a physics or geoscience problem in Python, and readers can run and
+inspect every computation. Set up the workspace and run the simple pendulum
+article:
 
 ```sh
 mise install -y
 mise run install
-uv run --package dynamics quire build packages/dynamics/pendulo_simple.md \
+uv run --package dynamics quire build packages/dynamics/simple_pendulum.md \
   -o site/.articles/dynamics/simple-pendulum.json
 ```
 
 The notebooks are grouped by topic. Each topic is a package under `packages/`:
-numerical methods, dynamics and differential equations, statistical and
-molecular physics, radiation and remote sensing, and solid Earth and hazards.
-The [notebook catalog](notebooks.toml) lists the notebooks that the static site
-publishes. A published notebook is a read-only page of its results. The reader's
-browser never runs Python.
+numerical methods, dynamics and differential equations, statistical physics and
+molecular dynamics, radiation and remote sensing, and earthquakes, tsunamis and
+landslides. The [notebook catalog](notebooks.toml) lists the notebooks that the
+static site publishes. A published notebook is a read-only page of its results.
+The reader's browser never runs Python.
 
 The [architecture](docs/architecture.md) describes the package, catalog, export,
 and site boundaries. The [manual](docs/readme.md) covers notebook checks,

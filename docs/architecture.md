@@ -22,12 +22,13 @@ article; see [articles](articles.md).
 A notebook lives in the package of its topic, next to the modules and data it
 reads. The catalog in [`notebooks.toml`](../notebooks.toml) is the source of
 truth for the site. Each `[[topics]]` table names a package by its directory
-under `packages/`, and each `[[topics.notebooks]]` entry gives a notebook's id,
-title, file and summary. A notebook's slug is `topic-id/notebook-id`. The site
-publishes every notebook in the catalog.
+under `packages/` and gives the topic a title and summary, and each
+`[[topics.notebooks]]` entry gives a notebook's id, title, file and summary. A
+notebook's slug is `topic-id/notebook-id`. The site publishes every notebook in
+the catalog.
 
-Everything a reader sees is Spanish: articles, catalog titles and summaries, and
-the site's interface. Identifiers stay English: package names, slugs, and code.
+Everything is English: articles, catalog titles and summaries, the site's
+interface, file and module names, and code.
 
 [`scripts/notebooks_manifest.py`](../scripts/notebooks_manifest.py) reads the
 catalog, checks ids, paths and packages, and writes the typed frontend data to

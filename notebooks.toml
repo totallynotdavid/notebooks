@@ -1,157 +1,162 @@
 [site]
-title = "Física computacional"
-description = "Artículos de física computacional: métodos numéricos, sistemas dinámicos, física estadística, teledetección y geofísica."
+title = "Computational physics"
+description = "Worked articles in computational physics: numerical methods, dynamical systems, statistical physics, remote sensing and geophysics. Each one runs its own Python."
 repository = "https://github.com/totallynotdavid/notebooks"
 branch = "master"
 
 [[topics]]
 id = "numerical-methods"
-title = "Métodos numéricos"
+title = "Numerical methods"
+summary = "How a computer represents numbers, and the errors that come with differentiating, solving, interpolating and integrating them."
 
 [[topics.notebooks]]
 id = "floating-point"
-title = "Error de punto flotante"
-file = "punto_flotante.md"
-summary = "La representación binaria con float.hex, el épsilon de máquina con numpy.finfo, y cómo difieren float32 y float64 al sumar, restar y acumular."
+title = "Floating-point error"
+file = "floating_point.md"
+summary = "How a float stores a number in binary, what machine epsilon means, and why float32 and float64 disagree after adding, subtracting and accumulating."
 
 [[topics.notebooks]]
 id = "numerical-differentiation"
-title = "Derivación numérica"
-file = "derivacion_numerica.md"
-summary = "Diferencias hacia adelante, hacia atrás y centradas, el error frente a h con su orden y su piso de redondeo, y la extrapolación de Richardson."
+title = "Numerical differentiation"
+file = "numerical_differentiation.md"
+summary = "Forward, backward and centred differences, why the error first falls with the step h and then rises again, and how Richardson extrapolation gains accuracy."
 
 [[topics.notebooks]]
 id = "root-finding"
-title = "Solución de ecuaciones no lineales"
-file = "raices.md"
-summary = "Bisección, falsa posición y el método de Newton con sus curvas de convergencia, el orden observado y el caso de una raíz múltiple."
+title = "Solving nonlinear equations"
+file = "root_finding.md"
+summary = "Bisection, false position and Newton's method compared by how fast they converge, and why Newton slows down at a repeated root."
 
 [[topics.notebooks]]
 id = "interpolation"
-title = "Interpolación polinomial"
-file = "interpolacion.md"
-summary = "Lagrange, diferencias divididas de Newton y diferencias finitas, y el fenómeno de Runge con nodos equiespaciados y de Chebyshev."
+title = "Polynomial interpolation"
+file = "interpolation.md"
+summary = "Three ways to build the same interpolating polynomial, and why equally spaced nodes make it oscillate at the edges while Chebyshev nodes do not."
 
 [[topics.notebooks]]
 id = "monte-carlo"
-title = "Integración de Monte Carlo"
+title = "Monte Carlo integration"
 file = "monte_carlo.md"
-summary = "El estimador de Monte Carlo en NumPy, su error que cae como 1/sqrt(N), y la reducción de varianza por muestreo de importancia."
+summary = "Estimating an integral from random samples, why the error falls as 1/√N in any dimension, and how importance sampling lowers it."
 
 [[topics]]
 id = "dynamics"
-title = "Dinámica y ecuaciones diferenciales"
+title = "Dynamics and differential equations"
+summary = "Pendulums, springs, chaos and heat flow, solved step by step and checked against what each system must conserve."
 
 [[topics.notebooks]]
 id = "simple-pendulum"
-title = "Péndulo simple"
-file = "pendulo_simple.md"
-summary = "El período exacto con la integral elíptica completa frente a las oscilaciones pequeñas, y la deriva de energía con Verlet de velocidades y RK4."
+title = "The simple pendulum"
+file = "simple_pendulum.md"
+summary = "The exact period of a pendulum at any amplitude against the small-angle formula, and which integrator keeps its energy constant over long runs."
 
 [[topics.notebooks]]
 id = "three-springs"
-title = "Dos masas y tres resortes"
-file = "tres_resortes.md"
-summary = "Los modos normales desde un problema de autovalores, y la serie temporal con RK4 que los muestra."
+title = "Two masses and three springs"
+file = "three_springs.md"
+summary = "How an eigenvalue problem gives the normal modes of two coupled masses, and how a simulated time series shows those modes."
 
 [[topics.notebooks]]
 id = "double-pendulum"
-title = "Péndulo doble"
-file = "pendulo_doble.md"
-summary = "Un péndulo doble caótico con Euler y RK4, la deriva de energía de cada método, y un exponente de Lyapunov a partir de dos trayectorias cercanas."
+title = "The double pendulum"
+file = "double_pendulum.md"
+summary = "A chaotic double pendulum: why Euler's method gains energy where RK4 does not, and how fast two nearly identical starts drift apart."
 
 [[topics.notebooks]]
 id = "lorenz-attractor"
-title = "Atractor de Lorenz"
-file = "atractor_de_lorenz.md"
-summary = "El sistema de Lorenz integrado con RK4: el atractor, su mayor exponente de Lyapunov, el mapa de los máximos de z y la bifurcación en rho."
+title = "The Lorenz attractor"
+file = "lorenz_attractor.md"
+summary = "Lorenz's three equations of convection: the butterfly-shaped attractor, how quickly nearby trajectories separate, and how the system turns chaotic as ρ grows."
 
 [[topics.notebooks]]
 id = "heat-equation"
-title = "Ecuación de calor en una dimensión"
-file = "edp_calor.md"
-summary = "La ecuación de calor 1D con diferencias finitas: el esquema explícito con r = 0.4, 0.5 y 0.6 (inestable), Crank-Nicolson y la solución de Fourier."
+title = "The heat equation in one dimension"
+file = "heat_equation.md"
+summary = "Heat spreading along a rod with finite differences: why the explicit scheme blows up above r = 0.5, and how Crank-Nicolson and the Fourier solution compare."
 
 [[topics]]
 id = "statistical-physics"
-title = "Física estadística y molecular"
+title = "Statistical physics and molecular dynamics"
+summary = "Systems with many particles, studied by random sampling and by integrating every particle's motion."
 
 [[topics.notebooks]]
 id = "hypersphere-volume"
-title = "Volumen de la hiperesfera"
-file = "volumen_hiperesfera.md"
-summary = "Monte Carlo por rechazo para el volumen de la bola unitaria frente a la fórmula exacta, y por qué la tasa de aceptación se desploma al crecer la dimensión."
+title = "The volume of a hypersphere"
+file = "hypersphere_volume.md"
+summary = "Estimating the volume of a ball in n dimensions by throwing random points, and why almost every point misses once n grows past ten."
 
 [[topics.notebooks]]
 id = "ising-model"
-title = "Modelo de Ising 3D"
-file = "modelo_de_ising.md"
-summary = "Muestreo de Metropolis del modelo de Ising 3D en varias redes: magnetización, energía, susceptibilidad, calor específico y el cruce del cumulante de Binder que ubica la temperatura crítica."
+title = "The 3D Ising model"
+file = "ising_model.md"
+summary = "A magnet as a lattice of spins sampled with Metropolis: magnetisation, energy and susceptibility across the transition, and how the Binder cumulant locates the critical temperature."
 
 [[topics.notebooks]]
 id = "argon-and-potassium"
-title = "Argón líquido y cúmulos de potasio"
-file = "argon_y_potasio.md"
-summary = "Lennard-Jones con Verlet de velocidades y condiciones periódicas: energía, temperatura, g(r) y difusión; luego un potencial de enlace fuerte para cúmulos de K."
+title = "Liquid argon and potassium clusters"
+file = "argon_and_potassium.md"
+summary = "Molecular dynamics of liquid argon with the Lennard-Jones potential: energy, temperature, structure and diffusion. Then a tight-binding model for small potassium clusters."
 
 [[topics]]
 id = "remote-sensing"
-title = "Radiación y teledetección"
+title = "Radiation and remote sensing"
+summary = "From the light a body emits to what a satellite records after that light crosses the atmosphere."
 
 [[topics.notebooks]]
 id = "planck-curve"
-title = "Curva de Planck"
-file = "curva_de_planck.md"
-summary = "La ley de Planck con sus límites de Rayleigh-Jeans y de Wien, la ley de desplazamiento de Wien, y la ley de Stefan-Boltzmann por integración numérica."
+title = "The Planck curve"
+file = "planck_curve.md"
+summary = "Planck's law of thermal radiation, the two classical limits it replaced, and Wien's and Stefan-Boltzmann's laws recovered from it numerically."
 
 [[topics.notebooks]]
 id = "radiative-transfer-6s"
-title = "Transferencia radiativa con 6S"
-file = "transferencia_radiativa_6s.md"
-summary = "Transferencia radiativa en la atmósfera con el modelo 6S a través de Py6S."
+title = "Radiative transfer with 6S"
+file = "radiative_transfer_6s.md"
+summary = "How the atmosphere scatters and absorbs sunlight before a satellite sees it, computed with the 6S model through Py6S."
 
 [[topics.notebooks]]
 id = "earth-engine-peru"
-title = "Earth Engine en el Perú"
+title = "Earth Engine over Peru"
 file = "earth_engine_peru.md"
-summary = "Elevación SRTM, cobertura del suelo y temperatura de superficie MODIS sobre Lima, Cusco e Iquitos con Google Earth Engine."
+summary = "Elevation, land cover and land surface temperature for Lima, Cusco and Iquitos, queried from Google Earth Engine."
 
 [[topics.notebooks]]
 id = "landsat-rasterio"
-title = "Lectura de un raster Landsat con rasterio"
+title = "Reading a Landsat scene with rasterio"
 file = "landsat_rasterio.md"
-summary = "Una escena Landsat con rasterio: metadatos, bandas y el enmascarado de los valores NoData."
+summary = "What a Landsat raster file holds: its metadata and bands, and how to mask the pixels that carry no data."
 
 [[topics.notebooks]]
 id = "gaofen1-atmospheric-correction"
-title = "Corrección atmosférica de GaoFen-1"
-file = "gaofen1/correccion_atmosferica_gaofen1.md"
-summary = "Corrección atmosférica de imágenes GaoFen-1 con 6S y rasterio."
+title = "Atmospheric correction of GaoFen-1"
+file = "gaofen1/atmospheric_correction.md"
+summary = "Turning raw GaoFen-1 satellite counts into surface reflectance by removing the atmosphere's contribution with 6S."
 
 [[topics]]
 id = "geophysics"
-title = "Tierra sólida y peligros"
+title = "Earthquakes, tsunamis and landslides"
+summary = "Seismic records, the tsunami a fault can raise, and the landslide inventory of an Andean region, all from public Peruvian and global data."
 
 [[topics.notebooks]]
 id = "fdsn-acquisition"
-title = "Adquisición de registros sísmicos"
-file = "adquisicion_fdsn.md"
-summary = "Los servicios web FDSN desde obspy.clients.fdsn: metadatos StationXML y trazas miniSEED del sismo de Pisco de 2007, escritos como los registros SAC que procesa el siguiente artículo."
+title = "Downloading seismic records"
+file = "fdsn_acquisition.md"
+summary = "How to request station metadata and waveforms of the 2007 Pisco earthquake from FDSN web services, and save them as the SAC records the next article processes."
 
 [[topics.notebooks]]
 id = "sac-processing"
-title = "Registros SAC con ObsPy"
-file = "procesamiento_sac.md"
-summary = "Registros del sismo de Pisco de 2007: una sección de registros por distancia, espectros y la detección de la onda P con STA/LTA."
+title = "Processing SAC records with ObsPy"
+file = "sac_processing.md"
+summary = "The 2007 Pisco earthquake seen by many stations: a record section by distance, the spectrum of each trace, and automatic P-wave picking with STA/LTA."
 
 [[topics.notebooks]]
 id = "fault-to-tsunami"
-title = "Condición inicial de un tsunami"
-file = "deformacion_tsunami.md"
-summary = "El levantamiento del fondo marino con el modelo de Okada para el sismo de Pisco de 2007, y la superficie del mar que levanta a través del filtro de Kajiura."
+title = "From fault slip to tsunami"
+file = "fault_to_tsunami.md"
+summary = "How the 2007 Pisco earthquake lifted the seafloor, computed with the Okada model, and the sea surface that uplift raises once the water column smooths it."
 
 [[topics.notebooks]]
 id = "ancash-landslides"
-title = "Movimientos en masa en Áncash"
-file = "peligros_geologicos_ancash.md"
-summary = "El inventario de peligros geológicos del INGEMMET para Áncash: tipos de movimiento en masa, las provincias más afectadas, un mapa y los factores detrás de los flujos de detritos."
+title = "Landslides in Áncash"
+file = "ancash_landslides.md"
+summary = "INGEMMET's inventory of geological hazards in Áncash: which kinds of mass movement occur, which provinces suffer most, and what drives its debris flows."

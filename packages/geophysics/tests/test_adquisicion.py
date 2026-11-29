@@ -15,7 +15,7 @@ PACKAGE = Path(__file__).resolve().parents[1]
 class AdquisicionTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.defs = article_namespace(PACKAGE / "adquisicion_fdsn.md", use_cache=False)
+        cls.defs = article_namespace(PACKAGE / "fdsn_acquisition.md", use_cache=False)
 
     def test_escribe_un_sac_por_estacion(self):
         escritos = self.defs["escritos"]

@@ -6,8 +6,8 @@
 
 <footer class="footer">
 	<div class="footer__inner">
-		<nav class="footer__column" aria-label="Temas">
-			<h2 class="footer__heading">Temas</h2>
+		<nav class="footer__column" aria-label="Topics">
+			<h2 class="footer__heading">Topics</h2>
 			<ul>
 				{#each topics as topic (topic.id)}
 					<li><a href="?topic={topic.id}">{topic.title}</a></li>
@@ -15,12 +15,12 @@
 			</ul>
 		</nav>
 
-		<nav class="footer__column" aria-label="Proyecto">
-			<h2 class="footer__heading">Proyecto</h2>
+		<nav class="footer__column" aria-label="Project">
+			<h2 class="footer__heading">Project</h2>
 			<ul>
-				<li><a href={site.repository} rel="external noopener">Código en GitHub ↗</a></li>
-				<li><a href="{site.repository}/issues" rel="external noopener">Reportar un problema ↗</a></li>
-				<li><a href="{site.repository}/blob/HEAD/LICENSE" rel="external noopener">Licencia MIT ↗</a></li>
+				<li><a href={site.repository} rel="external noopener">Code on GitHub ↗</a></li>
+				<li><a href="{site.repository}/issues" rel="external noopener">Report a problem ↗</a></li>
+				<li><a href="{site.repository}/blob/HEAD/LICENSE" rel="external noopener">MIT licence ↗</a></li>
 			</ul>
 		</nav>
 	</div>

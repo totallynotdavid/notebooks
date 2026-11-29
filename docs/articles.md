@@ -5,7 +5,7 @@ edit it: `quire watch` reruns the article on every save, and the development
 server shows the result when you reload the page.
 
 ```sh
-uv run --locked --package dynamics quire watch packages/dynamics/pendulo_simple.md \
+uv run --locked --package dynamics quire watch packages/dynamics/simple_pendulum.md \
   -o site/.articles/dynamics/simple-pendulum.json
 bun run --cwd site dev
 ```

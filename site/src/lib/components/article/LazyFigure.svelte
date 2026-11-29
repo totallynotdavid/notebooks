@@ -37,7 +37,7 @@
 {:else}
 	<div class="wide placeholder" bind:this={root} style:height="{lazy.height}px">
 		{#if failed}
-			<p>No se pudo cargar la figura. Recarga la página para intentarlo de nuevo.</p>
+			<p>The figure did not load. Reload the page to try again.</p>
 		{/if}
 	</div>
 {/if}

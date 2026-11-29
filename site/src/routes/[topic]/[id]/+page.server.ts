@@ -19,11 +19,14 @@ export const entries: EntryGenerator = () =>
 
 export const load: PageServerLoad = async ({ params }) => {
   const slug = `${params.topic}/${params.id}`;
-  const entry = articles.find(({ notebook }) => notebook.slug === slug);
-  if (!entry) error(404, `No article ${slug}`);
+  const index = articles.findIndex(({ notebook }) => notebook.slug === slug);
+  if (index < 0) error(404, `No article ${slug}`);
+  const entry = articles[index];
   return {
     topic: { id: entry.topic.id, title: entry.topic.title },
     notebook: entry.notebook,
+    previous: articles[index - 1]?.notebook ?? null,
+    next: articles[index + 1]?.notebook ?? null,
     ...(await loadArticle(slug)),
   };
 };

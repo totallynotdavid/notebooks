@@ -18,7 +18,7 @@ def run_notebook(name: str) -> dict:
 class DerivacionTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.defs = run_notebook("derivacion_numerica")
+        cls.defs = run_notebook("numerical_differentiation")
 
     def test_truncation_orders(self):
         p = self.defs["pendientes"]
@@ -50,7 +50,7 @@ class DerivacionTest(unittest.TestCase):
 class RaicesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.defs = run_notebook("raices")
+        cls.defs = run_notebook("root_finding")
 
     def test_observed_orders(self):
         ordenes = self.defs["ordenes"]
@@ -79,7 +79,7 @@ class RaicesTest(unittest.TestCase):
 class InterpolacionTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.defs = run_notebook("interpolacion")
+        cls.defs = run_notebook("interpolation")
 
     def test_lagrange_reproduces_a_polynomial_exactly(self):
         d = self.defs
@@ -127,7 +127,7 @@ class InterpolacionTest(unittest.TestCase):
 class PuntoFlotanteTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.defs = run_notebook("punto_flotante")
+        cls.defs = run_notebook("floating_point")
 
     def test_epsilon_loop_finds_the_machine_epsilon(self):
         for tipo in (np.float32, np.float64):

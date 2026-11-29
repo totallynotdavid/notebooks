@@ -12,28 +12,28 @@ const topics: Topic[] = [
   {
     id: "dynamics",
     title: "Dynamics",
-    folderUrl: "https://example.test/dynamics",
+    summary: "Motion from differential equations",
     notebooks: [
-      nb("Lorenz attractor", "A classic chaotic system", "a/lorenz.py"),
-      nb("Logistic map", "Bifurcations and period doubling", "a/logistic.py"),
+      nb("Lorenz attractor", "A classic chaotic system", "dynamics/lorenz"),
+      nb(
+        "Logistic map",
+        "Bifurcations and period doubling",
+        "dynamics/logistic",
+      ),
     ],
   },
   {
     id: "statistical-physics",
     title: "Statistical physics",
-    folderUrl: "https://example.test/statistical-physics",
-    notebooks: [nb("Ising model", "Metropolis on a lattice", "b/ising.py")],
+    summary: "Many particles, sampled",
+    notebooks: [
+      nb("Ising model", "Metropolis on a lattice", "statistical-physics/ising"),
+    ],
   },
 ];
 
-function nb(title: string, summary: string, path: string) {
-  return {
-    title,
-    summary,
-    slug: path,
-    path,
-    sourceUrl: "",
-  };
+function nb(title: string, summary: string, slug: string) {
+  return { title, summary, slug, sourceUrl: "" };
 }
 
 function count(result: Topic[]): number {
@@ -71,7 +71,6 @@ test("applyFilters keeps the notebooks matching the topic and the folded query",
     ["empty filters keep every notebook", {}, 3],
     ["query folds diacritics in the title", { query: "LÓRENZ" }, 1],
     ["query matches the summary", { query: "metropolis" }, 1],
-    ["query matches the path", { query: "ising.py" }, 1],
     ["topic keeps only its notebooks", { topicId: "statistical-physics" }, 1],
     ["topic and query intersect", { topicId: "dynamics", query: "lorenz" }, 1],
     [
