@@ -2,8 +2,7 @@
 
 Use the setup and dependency instructions in
 [`docs/environment.md`](../docs/environment.md), which owns the repository tool
-installation, workspace synchronization, site dependencies, and native
-requirements.
+installation, the Python and site dependencies, and the data refresh scripts.
 
 For notebook changes, run the checks in
 [`docs/notebooks.md`](../docs/notebooks.md). For site changes, run the checks

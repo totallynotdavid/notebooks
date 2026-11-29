@@ -5,7 +5,7 @@ edit it: `quire watch` reruns the article on every save, and the development
 server shows the result when you reload the page.
 
 ```sh
-uv run --locked --package dynamics quire watch packages/dynamics/simple_pendulum.md \
+uv run --locked quire watch topics/dynamics/simple_pendulum.md \
   -o site/.articles/dynamics/simple-pendulum.json
 bun run --cwd site dev
 ```
@@ -221,17 +221,16 @@ def simulate(size, temperature, sweeps):
 ```
 
 A result is stored in `.quire-cache/` beside the article, keyed by the
-function's arguments, its own source, and every `.py` file in the article's
-package outside `tests/`. Editing a module the article imports therefore runs
-the function again; editing prose does not. Globals the function reads and
-installed libraries are not part of the key: pass a value as an argument, or
-build with `--no-cache` to run every function again. Arguments and results must
-pickle. Outside a quire build, a cached function runs as usual.
+function's arguments, its own source, and every `.py` file under the article's
+folder outside `tests/`. Editing a module the article imports therefore runs the
+function again; editing prose does not. Globals the function reads and installed
+libraries are not part of the key: pass a value as an argument, or build with
+`--no-cache` to run every function again. Arguments and results must pickle.
+Outside a quire build, a cached function runs as usual.
 
 ## Publish
 
 Add the article to the catalog with its `.md` file, as in
-[notebooks](notebooks.md#catalog-entries), and add `quire` to the package's
-dependencies with `{ workspace = true }` in `[tool.uv.sources]`. The export
-command builds every article in the catalog into `site/.articles`, and the site
-prerenders one page per article at `/<topic>/<notebook>/`.
+[notebooks](notebooks.md#catalog-entries). The export command builds every
+article in the catalog into `site/.articles`, and the site prerenders one page
+per article at `/<topic>/<notebook>/`.

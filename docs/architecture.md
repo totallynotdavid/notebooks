@@ -1,11 +1,10 @@
 # Architecture
 
-Notebooks is a `uv` workspace. Each directory under `packages/` is a topic
-package with its own dependencies, notebooks, supporting modules and data. Each
-directory under `lib/` is a library that topic packages share; a package lists
-it as a dependency with `{ workspace = true }` in `[tool.uv.sources]`. The root
-`pyproject.toml` defines the workspace and shared development tools. The
-workspace lockfile is `uv.lock`.
+Notebooks is one Python project. Each directory under `topics/` holds one topic:
+its articles, the modules they import, their data and their tests. The root
+`pyproject.toml` lists the dependencies of every article and the development
+tools, and `uv.lock` locks them. `lib/quire` is the one workspace member,
+because it is a tool with its own command and tests rather than topic code.
 
 [`lib/quire`](../lib/quire/src/quire) runs a Markdown article. It splits the
 file into prose and `python` fences
@@ -19,19 +18,24 @@ article; see [articles](articles.md).
 
 ## Notebook sources
 
-A notebook lives in the package of its topic, next to the modules and data it
-reads. The catalog in [`notebooks.toml`](../notebooks.toml) is the source of
-truth for the site. Each `[[topics]]` table names a package by its directory
-under `packages/` and gives the topic a title and summary, and each
-`[[topics.notebooks]]` entry gives a notebook's id, title, file and summary. A
-notebook's slug is `topic-id/notebook-id`. The site publishes every notebook in
-the catalog.
+A notebook lives in the directory of its topic, next to the modules and data it
+reads. quire runs an article with the article's directory as its working
+directory and first import path, so `import tsunamis` in
+`topics/geophysics/fault_to_tsunami.md` finds `topics/geophysics/tsunamis/`.
+Topic code is not installed. A topic's tests and its `python -m` refresh scripts
+run from the topic directory for the same reason.
+
+The catalog in [`notebooks.toml`](../notebooks.toml) is the source of truth for
+the site. Each `[[topics]]` table names a directory under `topics/` by its id
+and gives the topic a title and summary, and each `[[topics.notebooks]]` entry
+gives a notebook's id, title, file and summary. A notebook's slug is
+`topic-id/notebook-id`. The site publishes every notebook in the catalog.
 
 Everything is English: articles, catalog titles and summaries, the site's
 interface, file and module names, and code.
 
 [`scripts/notebooks_manifest.py`](../scripts/notebooks_manifest.py) reads the
-catalog, checks ids, paths and packages, and writes the typed frontend data to
+catalog, checks ids and paths, and writes the typed frontend data to
 [`site/src/lib/catalog.generated.ts`](../site/src/lib/catalog.generated.ts).
 Each notebook receives a source URL to the repository.
 
@@ -44,9 +48,6 @@ manifest. The `data` command regenerates the frontend catalog, and
 it. The `export` command does not touch the catalog. It runs each article with
 `quire build` and writes its document to `site/.articles/<slug>.json`. An
 article whose fence raises fails the command, and its document is not written.
-
-The pipeline runs `uv run --locked` with the package of each notebook's topic.
-This keeps notebook imports scoped to the package that owns them.
 
 ```text
 notebooks.toml
@@ -99,10 +100,3 @@ catalog, builds the articles, then builds that directory for GitHub Pages.
 [`layout.md`](layout.md) defines the folder map and site build boundary. `site/`
 contains only the frontend and generated site inputs. Notebook source, data,
 documentation, and build tooling remain outside it.
-
-## Package dependencies
-
-Each package `pyproject.toml` owns the dependencies of its notebooks. The
-remote-sensing package declares rasterio as a normal dependency for its raster
-article. Package requirements are documented in
-[`environment.md`](environment.md).

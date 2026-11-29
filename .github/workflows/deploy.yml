@@ -5,7 +5,8 @@ on:
   push:
     branches: [master]
     paths:
-      - "packages/**"
+      - "topics/**"
+      - "lib/**"
       - "**/*.py"
       - "**/pyproject.toml"
       - "notebooks.toml"

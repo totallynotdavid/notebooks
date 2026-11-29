@@ -5,9 +5,9 @@ python = "3.15.2"
 uv = "0.13.7"
 
 [tasks.install]
-description = "Install the Python workspace and the site dependencies from their lockfiles"
+description = "Install the Python and site dependencies from their lockfiles"
 run = [
-  "uv sync --locked --all-packages --all-groups",
+  "uv sync --locked --all-groups",
   "bun install --cwd site --frozen-lockfile",
 ]
 
@@ -58,23 +58,28 @@ depends = ["test:*"]
 
 [tasks."test:quire"]
 description = "Test the article runner"
-run = "uv run --locked --package quire python -m unittest discover -s lib/quire/tests"
+run = "uv run --locked python -m unittest discover -s lib/quire/tests"
 
+# A topic's tests run from its directory, the import root its articles use.
 [tasks."test:numerical-methods"]
-description = "Run the numerical methods notebooks and check their results"
-run = "uv run --locked --package numerical-methods python -m unittest discover -s packages/numerical-methods/tests"
+description = "Run the numerical methods articles and check their results"
+dir = "topics/numerical-methods"
+run = "uv run --locked python -m unittest discover -s tests"
 
 [tasks."test:statistical-physics"]
-description = "Test the molecular dynamics code and the statistical physics notebooks"
-run = "uv run --locked --package statistical-physics python -m unittest discover -s packages/statistical-physics/tests"
+description = "Test the molecular dynamics code and the statistical physics articles"
+dir = "topics/statistical-physics"
+run = "uv run --locked python -m unittest discover -s tests"
 
 [tasks."test:remote-sensing"]
-description = "Test the offline Gaofen-1 atmospheric correction"
-run = "uv run --locked --package remote-sensing python -m unittest discover -s packages/remote-sensing/gaofen1 -p 'test_*.py'"
+description = "Test the offline GaoFen-1 atmospheric correction"
+dir = "topics/remote-sensing/gaofen1"
+run = "uv run --locked python -m unittest discover -s . -p 'test_*.py'"
 
 [tasks."test:geophysics"]
 description = "Test the tsunami deformation code and the INGEMMET hazard inventory download"
-run = "uv run --locked --package geophysics python -m unittest discover -s packages/geophysics/tests"
+dir = "topics/geophysics"
+run = "uv run --locked python -m unittest discover -s tests"
 
 [tasks."test:scripts"]
 description = "Test the notebook export script"

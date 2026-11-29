@@ -11,7 +11,7 @@ import notebooks_manifest
 from notebooks_manifest import Notebook
 
 FAILING_ARTICLE = """\
-# Prueba
+# Failing article
 
 ```python
 raise ValueError("boom")
@@ -27,7 +27,6 @@ def catalog_entry(path: str) -> Notebook:
         title="Test article",
         summary="Test summary",
         path=path,
-        package_dir="packages/numerical-methods",
         slug="numerical-methods/test",
     )
 
@@ -36,19 +35,19 @@ class BuildArticleTest(unittest.TestCase):
     def test_a_failing_fence_fails_the_build_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            article = root / "prueba.md"
+            article = root / "failing.md"
             article.write_text(FAILING_ARTICLE, encoding="utf-8")
             output = root / "out"
 
             with self.assertRaises(SystemExit):
                 export_notebooks.build_article(catalog_entry(str(article)), output)
 
-            self.assertFalse((output / "numerical-methods/prueba.json").exists())
+            self.assertFalse((output / "numerical-methods/test.json").exists())
 
 
 class ValidateManifestTest(unittest.TestCase):
     def test_a_python_file_in_the_catalog_is_rejected(self):
-        notebook = catalog_entry("packages/numerical-methods/raices.py")
+        notebook = catalog_entry("topics/numerical-methods/roots.py")
 
         with self.assertRaises(SystemExit) as raised:
             notebooks_manifest.validate_manifest([notebook])

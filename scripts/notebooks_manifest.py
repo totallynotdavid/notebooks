@@ -9,7 +9,7 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "notebooks.toml"
-PACKAGES = "packages"
+TOPICS = "topics"
 SITE_DIR = ROOT / "site"
 GENERATED_DATA = SITE_DIR / "src" / "lib" / "catalog.generated.ts"
 
@@ -32,12 +32,7 @@ class Notebook:
     title: str
     summary: str
     path: str
-    package_dir: str
     slug: str
-
-    @property
-    def package(self) -> str:
-        return self.topic_id
 
 
 def load_manifest() -> tuple[SiteConfig, list[Notebook]]:
@@ -55,11 +50,11 @@ def load_manifest() -> tuple[SiteConfig, list[Notebook]]:
 
 
 def expand_notebooks(topics: list[dict]) -> list[Notebook]:
-    """Each topic id names the workspace package under packages/ that holds it."""
+    """Each topic id names the directory under topics/ that holds its articles."""
     notebooks: list[Notebook] = []
     for topic in topics:
         topic_id = topic["id"]
-        package_dir = f"{PACKAGES}/{topic_id}"
+        topic_dir = f"{TOPICS}/{topic_id}"
         for entry in topic.get("notebooks", []):
             notebooks.append(
                 Notebook(
@@ -68,8 +63,7 @@ def expand_notebooks(topics: list[dict]) -> list[Notebook]:
                     topic_summary=topic["summary"],
                     title=entry["title"],
                     summary=entry["summary"],
-                    path=f"{package_dir}/{entry['file'].strip('/')}",
-                    package_dir=package_dir,
+                    path=f"{topic_dir}/{entry['file'].strip('/')}",
                     slug=f"{topic_id}/{entry['id']}",
                 )
             )
@@ -101,9 +95,6 @@ def validate_manifest(notebooks: list[Notebook]) -> None:
 
         if not (ROOT / notebook.path).exists():
             errors.append(f"Missing notebook: {notebook.path}")
-
-        if not (ROOT / notebook.package_dir / "pyproject.toml").exists():
-            errors.append(f"Topic {notebook.topic_id} has no package")
 
     if errors:
         raise SystemExit("\n".join(sorted(set(errors))))

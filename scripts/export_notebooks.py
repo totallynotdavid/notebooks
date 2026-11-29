@@ -45,12 +45,12 @@ def clean_output_dir(output_dir: Path) -> None:
 
 
 def build_article(notebook: Notebook, output_dir: Path) -> None:
-    """Run an article in its package and write its document for the site.
+    """Run an article and write its document for the site.
 
     `quire build` exits non-zero when a fence raises, which fails the build.
     """
     output = output_dir / f"{notebook.slug}.json"
-    command = ["uv", "run", "--locked", "--package", notebook.package, "quire"]
+    command = ["uv", "run", "--locked", "quire"]
     if run([*command, "build", notebook.path, "-o", str(output)]):
         raise SystemExit(f"Build failed for {notebook.path}")
 

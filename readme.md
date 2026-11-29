@@ -2,24 +2,24 @@
 
 Notebooks is a collection of computational physics notebooks. Each one works
 through a physics or geoscience problem in Python, and readers can run and
-inspect every computation. Set up the workspace and run the simple pendulum
-article:
+inspect every computation. Install the tools and dependencies, then run the
+simple pendulum article:
 
 ```sh
 mise install -y
 mise run install
-uv run --package dynamics quire build packages/dynamics/simple_pendulum.md \
+uv run quire build topics/dynamics/simple_pendulum.md \
   -o site/.articles/dynamics/simple-pendulum.json
 ```
 
-The notebooks are grouped by topic. Each topic is a package under `packages/`:
+The notebooks are grouped by topic. Each topic is a directory under `topics/`:
 numerical methods, dynamics and differential equations, statistical physics and
 molecular dynamics, radiation and remote sensing, and earthquakes, tsunamis and
 landslides. The [notebook catalog](notebooks.toml) lists the notebooks that the
 static site publishes. A published notebook is a read-only page of its results.
 The reader's browser never runs Python.
 
-The [architecture](docs/architecture.md) describes the package, catalog, export,
+The [architecture](docs/architecture.md) describes the topic, catalog, export,
 and site boundaries. The [manual](docs/readme.md) covers notebook checks,
 optional native dependencies, and local site builds. Contributors should read
 [contributing.md](.github/contributing.md) before changing a notebook or the

@@ -37,31 +37,31 @@ export const topics: Topic[] = [
         "title": "Floating-point error",
         "summary": "How a float stores a number in binary, what machine epsilon means, and why float32 and float64 disagree after adding, subtracting and accumulating.",
         "slug": "numerical-methods/floating-point",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/floating_point.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/numerical-methods/floating_point.md"
       },
       {
         "title": "Numerical differentiation",
         "summary": "Forward, backward and centred differences, why the error first falls with the step h and then rises again, and how Richardson extrapolation gains accuracy.",
         "slug": "numerical-methods/numerical-differentiation",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/numerical_differentiation.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/numerical-methods/numerical_differentiation.md"
       },
       {
         "title": "Solving nonlinear equations",
         "summary": "Bisection, false position and Newton's method compared by how fast they converge, and why Newton slows down at a repeated root.",
         "slug": "numerical-methods/root-finding",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/root_finding.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/numerical-methods/root_finding.md"
       },
       {
         "title": "Polynomial interpolation",
         "summary": "Three ways to build the same interpolating polynomial, and why equally spaced nodes make it oscillate at the edges while Chebyshev nodes do not.",
         "slug": "numerical-methods/interpolation",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/interpolation.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/numerical-methods/interpolation.md"
       },
       {
         "title": "Monte Carlo integration",
         "summary": "Estimating an integral from random samples, why the error falls as 1/√N in any dimension, and how importance sampling lowers it.",
         "slug": "numerical-methods/monte-carlo",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/numerical-methods/monte_carlo.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/numerical-methods/monte_carlo.md"
       }
     ]
   },
@@ -74,31 +74,31 @@ export const topics: Topic[] = [
         "title": "The simple pendulum",
         "summary": "The exact period of a pendulum at any amplitude against the small-angle formula, and which integrator keeps its energy constant over long runs.",
         "slug": "dynamics/simple-pendulum",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/simple_pendulum.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/dynamics/simple_pendulum.md"
       },
       {
         "title": "Two masses and three springs",
         "summary": "How an eigenvalue problem gives the normal modes of two coupled masses, and how a simulated time series shows those modes.",
         "slug": "dynamics/three-springs",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/three_springs.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/dynamics/three_springs.md"
       },
       {
         "title": "The double pendulum",
         "summary": "A chaotic double pendulum: why Euler's method gains energy where RK4 does not, and how fast two nearly identical starts drift apart.",
         "slug": "dynamics/double-pendulum",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/double_pendulum.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/dynamics/double_pendulum.md"
       },
       {
         "title": "The Lorenz attractor",
         "summary": "Lorenz's three equations of convection: the butterfly-shaped attractor, how quickly nearby trajectories separate, and how the system turns chaotic as ρ grows.",
         "slug": "dynamics/lorenz-attractor",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/lorenz_attractor.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/dynamics/lorenz_attractor.md"
       },
       {
         "title": "The heat equation in one dimension",
         "summary": "Heat spreading along a rod with finite differences: why the explicit scheme blows up above r = 0.5, and how Crank-Nicolson and the Fourier solution compare.",
         "slug": "dynamics/heat-equation",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/dynamics/heat_equation.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/dynamics/heat_equation.md"
       }
     ]
   },
@@ -111,19 +111,19 @@ export const topics: Topic[] = [
         "title": "The volume of a hypersphere in n dimensions",
         "summary": "Estimating the volume of a ball in n dimensions by throwing random points, and why almost every point misses once n grows past ten.",
         "slug": "statistical-physics/hypersphere-volume",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/statistical-physics/hypersphere_volume.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/statistical-physics/hypersphere_volume.md"
       },
       {
         "title": "The Ising model in three dimensions",
         "summary": "A magnet as a lattice of spins sampled with Metropolis: magnetisation, energy and susceptibility across the transition, and how the Binder cumulant locates the critical temperature.",
         "slug": "statistical-physics/ising-model",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/statistical-physics/ising_model.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/statistical-physics/ising_model.md"
       },
       {
         "title": "Liquid argon and potassium clusters",
         "summary": "Molecular dynamics of liquid argon with the Lennard-Jones potential: energy, temperature, structure and diffusion. Then a tight-binding model for small potassium clusters.",
         "slug": "statistical-physics/argon-and-potassium",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/statistical-physics/argon_and_potassium.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/statistical-physics/argon_and_potassium.md"
       }
     ]
   },
@@ -136,31 +136,31 @@ export const topics: Topic[] = [
         "title": "The Planck curve",
         "summary": "Planck's law of thermal radiation, the two classical limits it replaced, and Wien's and Stefan-Boltzmann's laws recovered from it numerically.",
         "slug": "remote-sensing/planck-curve",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/planck_curve.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/remote-sensing/planck_curve.md"
       },
       {
         "title": "Radiative transfer with 6S",
         "summary": "How the atmosphere scatters and absorbs sunlight before a satellite sees it, computed with the 6S model through Py6S.",
         "slug": "remote-sensing/radiative-transfer-6s",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/radiative_transfer_6s.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/remote-sensing/radiative_transfer_6s.md"
       },
       {
         "title": "Earth Engine over Peru",
         "summary": "Elevation, land cover and land surface temperature for Lima, Cusco and Iquitos, queried from Google Earth Engine.",
         "slug": "remote-sensing/earth-engine-peru",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/earth_engine_peru.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/remote-sensing/earth_engine_peru.md"
       },
       {
         "title": "Reading a Landsat raster with rasterio",
         "summary": "What a Landsat raster file holds: its metadata and bands, and how to mask the pixels that carry no data.",
         "slug": "remote-sensing/landsat-rasterio",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/landsat_rasterio.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/remote-sensing/landsat_rasterio.md"
       },
       {
         "title": "Atmospheric correction of a GaoFen-1 image with 6S",
         "summary": "Turning raw GaoFen-1 satellite counts into surface reflectance by removing the atmosphere's contribution with 6S.",
         "slug": "remote-sensing/gaofen1-atmospheric-correction",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/remote-sensing/gaofen1/atmospheric_correction.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/remote-sensing/gaofen1/atmospheric_correction.md"
       }
     ]
   },
@@ -173,25 +173,25 @@ export const topics: Topic[] = [
         "title": "Downloading seismic records",
         "summary": "How to request station metadata and waveforms of the 2007 Pisco earthquake from FDSN web services, and save them as the SAC records the next article processes.",
         "slug": "geophysics/fdsn-acquisition",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/fdsn_acquisition.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/geophysics/fdsn_acquisition.md"
       },
       {
         "title": "Processing SAC records with ObsPy",
         "summary": "The 2007 Pisco earthquake seen by many stations: a record section by distance, automatic P-wave picking with STA/LTA checked against travel times, and amplitude spectra at three distances.",
         "slug": "geophysics/sac-processing",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/sac_processing.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/geophysics/sac_processing.md"
       },
       {
         "title": "From fault slip to tsunami",
         "summary": "How the 2007 Pisco earthquake lifted the sea floor, computed with the Okada model, and the sea surface that uplift raises once the water column smooths it.",
         "slug": "geophysics/fault-to-tsunami",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/fault_to_tsunami.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/geophysics/fault_to_tsunami.md"
       },
       {
         "title": "Landslides in Áncash",
         "summary": "INGEMMET's inventory of geological hazards in Áncash: which kinds of mass movement occur, which provinces suffer most, and what drives its debris flows.",
         "slug": "geophysics/ancash-landslides",
-        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/packages/geophysics/ancash_landslides.md"
+        "sourceUrl": "https://github.com/totallynotdavid/notebooks/blob/master/topics/geophysics/ancash_landslides.md"
       }
     ]
   }
