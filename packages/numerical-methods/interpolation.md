@@ -6,75 +6,77 @@ from quire import md, parameter
 from quire import plot as P
 ```
 
-# Interpolación polinomial
+# Polynomial interpolation
 
-Dados $n+1$ puntos $(x_i,y_i)$ con $x_i$ distintos, existe un único polinomio
-$p$ de grado $\le n$ con $p(x_i)=y_i$. Hay varias formas de escribirlo; todas
-dan el mismo polinomio (en aritmética exacta) y difieren en el costo y en cómo
-se actualizan cuando llega un punto nuevo.
+Interpolation builds a function that passes through a set of known points, so a
+program can estimate values between them. Given $n+1$ points $(x_i,y_i)$ with
+distinct $x_i$, there is exactly one polynomial $p$ of degree $\le n$ with
+$p(x_i)=y_i$. It can be written in several forms. In exact arithmetic they all
+give the same polynomial; they differ in cost and in how they update when a new
+point arrives.
 
-| forma    | expresión                                                               | punto nuevo          |
-| -------- | ----------------------------------------------------------------------- | -------------------- |
-| Lagrange | $p(x)=\sum_i y_i L_i(x)$, $L_i(x)=\prod_{j\ne i}\dfrac{x-x_j}{x_i-x_j}$ | se recalcula todo    |
-| Newton   | $p(x)=\sum_k [x_0,\ldots,x_k]\prod_{j<k}(x-x_j)$                        | se agrega un término |
+| form     | expression                                                              | new point     |
+| -------- | ----------------------------------------------------------------------- | ------------- |
+| Lagrange | $p(x)=\sum_i y_i L_i(x)$, $L_i(x)=\prod_{j\ne i}\dfrac{x-x_j}{x_i-x_j}$ | recompute all |
+| Newton   | $p(x)=\sum_k [x_0,\ldots,x_k]\prod_{j<k}(x-x_j)$                        | add one term  |
 
-En la forma de Newton, $[x_0,\ldots,x_k]$ es la diferencia dividida de orden
-$k$: $[x_0]=y_0$, $[x_0,x_1]=(y_1-y_0)/(x_1-x_0)$ es la pendiente de la secante,
-y la sección de Newton da la recurrencia para los órdenes mayores.
+In the Newton form, $[x_0,\ldots,x_k]$ is the divided difference of order $k$:
+$[x_0]=y_0$, $[x_0,x_1]=(y_1-y_0)/(x_1-x_0)$ is the slope of the secant, and the
+Newton section gives the recurrence for higher orders.
 
 ```python
 def lagrange(x, y, t):
-    """Valor en t del polinomio de Lagrange que pasa por (x, y)."""
+    """Value at t of the Lagrange polynomial through (x, y)."""
     t = np.asarray(t, dtype=float)
     total = np.zeros_like(t)
     for i in range(len(x)):
-        base = np.ones_like(t)
+        basis = np.ones_like(t)
         for j in range(len(x)):
             if i != j:
-                base *= (t - x[j]) / (x[i] - x[j])
-        total += y[i] * base
+                basis *= (t - x[j]) / (x[i] - x[j])
+        total += y[i] * basis
     return total
 
 
-def diferencias_divididas(x, y):
-    """Columnas de la tabla de diferencias divididas.
+def divided_differences(x, y):
+    """Columns of the divided difference table.
 
-    La columna j tiene n - j entradas: [x_i, ..., x_{i+j}] para i = 0...
+    Column j has n - j entries: [x_i, ..., x_{i+j}] for i = 0...
     """
     x = np.asarray(x, dtype=float)
-    columnas = [np.asarray(y, dtype=float)]
+    columns = [np.asarray(y, dtype=float)]
     for j in range(1, len(x)):
-        previa = columnas[-1]
-        columnas.append((previa[1:] - previa[:-1]) / (x[j:] - x[: len(x) - j]))
-    return columnas
+        previous = columns[-1]
+        columns.append((previous[1:] - previous[:-1]) / (x[j:] - x[: len(x) - j]))
+    return columns
 
 
-def newton(x, y, t, terminos=None):
-    """Polinomio de Newton en t con `terminos` coeficientes (todos si None)."""
-    coef = [c[0] for c in diferencias_divididas(x, y)][:terminos]
-    resultado = np.full_like(np.asarray(t, dtype=float), coef[-1])
+def newton(x, y, t, terms=None):
+    """Newton polynomial at t with `terms` coefficients (all if None)."""
+    coef = [c[0] for c in divided_differences(x, y)][:terms]
+    result = np.full_like(np.asarray(t, dtype=float), coef[-1])
     for k in range(len(coef) - 2, -1, -1):
-        resultado = resultado * (t - x[k]) + coef[k]
-    return resultado
+        result = result * (t - x[k]) + coef[k]
+    return result
 ```
 
-## Lagrange con cuatro puntos
+## Lagrange with four points
 
-Datos $x=1,2,3,4$ con $y=0.671$, $0.620$, $0.567$, $0.520$, interpolados en
-$x=2.8$. Cada $L_i$ vale 1 en $x_i$ y 0 en los demás nodos.
+The data are $x=1,2,3,4$ with $y=0.671$, $0.620$, $0.567$, $0.520$, interpolated
+at $x=2.8$. Each $L_i$ is 1 at $x_i$ and 0 at the other nodes.
 
 ```python
 X_L = np.array([1.0, 2.0, 3.0, 4.0])
 Y_L = np.array([0.671, 0.620, 0.567, 0.520])
-valor_lagrange = float(lagrange(X_L, Y_L, np.array(2.8)))
-pesos = [float(lagrange(X_L, np.eye(4)[i], np.array(2.8))) for i in range(4)]
+lagrange_value = float(lagrange(X_L, Y_L, np.array(2.8)))
+weights = [float(lagrange(X_L, np.eye(4)[i], np.array(2.8))) for i in range(4)]
 md(
     "\n".join(
         [
             "| $i$ | $x_i$ | $y_i$ | $L_i(2.8)$ | $y_iL_i(2.8)$ |",
             "|---:|---:|---:|---:|---:|",
             *[
-                f"| {i} | {X_L[i]:.0f} | {Y_L[i]:.3f} | {pesos[i]:+.4f} | {Y_L[i] * pesos[i]:+.5f} |"
+                f"| {i} | {X_L[i]:.0f} | {Y_L[i]:.3f} | {weights[i]:+.4f} | {Y_L[i] * weights[i]:+.5f} |"
                 for i in range(4)
             ],
         ]
@@ -84,8 +86,8 @@ md(
 
 ```python hidden
 md(
-    f"$p(2.8)=\\sum_i y_iL_i(2.8)={valor_lagrange:.5f}$. "
-    f"Los $L_i(2.8)$ suman {sum(pesos):.1f}."
+    f"$p(2.8)=\\sum_i y_iL_i(2.8)={lagrange_value:.5f}$. "
+    f"The $L_i(2.8)$ add up to {sum(weights):.1f}."
 )
 ```
 
@@ -98,29 +100,29 @@ P.grid(
             for i in range(4)
         ),
         P.ruleY([0]),
-        title="Polinomios de la base de Lagrange",
+        title="Lagrange basis polynomials",
         x={"label": "x"},
         grid=True,
     ),
     P.figure(
         P.line(x=t, y=lagrange(X_L, Y_L, t), series="p(x)"),
-        P.dot(x=X_L, y=Y_L, r=4, series="datos"),
-        P.dot(x=[2.8], y=[valor_lagrange], r=6, series="p(2.8)"),
-        title="Polinomio interpolante",
+        P.dot(x=X_L, y=Y_L, r=4, series="data"),
+        P.dot(x=[2.8], y=[lagrange_value], r=6, series="p(2.8)"),
+        title="Interpolating polynomial",
         x={"label": "x"},
         grid=True,
     ),
 )
 ```
 
-## Newton: diferencias divididas
+## Newton: divided differences
 
-$[x_i]=y_i$ y
+$[x_i]=y_i$ and
 $[x_i,\ldots,x_{i+j}]=\dfrac{[x_{i+1},\ldots,x_{i+j}]-[x_i,\ldots,x_{i+j-1}]}{x_{i+j}-x_i}$.
-El polinomio usa la primera fila de la tabla. Los datos son $J_0(x)$, la función
-de Bessel de primera especie y orden 0, con 5 decimales, en siete nodos no
-equiespaciados. Se interpola en $x=0.28$ y el valor verdadero se calcula con la
-serie $J_0(x)=\sum_k\frac{(-1)^k}{(k!)^2}(x/2)^{2k}$.
+The polynomial uses the first row of the table. The data are $J_0(x)$, the
+Bessel function of the first kind and order 0, to 5 decimals, at seven unevenly
+spaced nodes. The interpolation point is $x=0.28$, and the true value comes from
+the series $J_0(x)=\sum_k\frac{(-1)^k}{(k!)^2}(x/2)^{2k}$.
 
 ```python
 X_N = np.array([0.1, 0.2, 0.4, 0.7, 1.0, 1.2, 1.3])
@@ -131,29 +133,29 @@ def bessel_j0(x):
     return sum((-1) ** k * (x / 2) ** (2 * k) / factorial(k) ** 2 for k in range(20))
 
 
-tabla = diferencias_divididas(X_N, Y_N)
-filas = []
+table = divided_differences(X_N, Y_N)
+rows = []
 for i in range(len(X_N)):
-    celdas = [f"{tabla[j][i]:.5f}" for j in range(len(X_N) - i)]
-    celdas += [""] * (len(X_N) - len(celdas))
-    filas.append(f"| {X_N[i]:.1f} | " + " | ".join(celdas) + " |")
-cabecera = "| $x_i$ | " + " | ".join(f"$j={j}$" for j in range(len(X_N))) + " |"
-md("\n".join([cabecera, "|---:|" + "---:|" * len(X_N), *filas]))
+    cells = [f"{table[j][i]:.5f}" for j in range(len(X_N) - i)]
+    cells += [""] * (len(X_N) - len(cells))
+    rows.append(f"| {X_N[i]:.1f} | " + " | ".join(cells) + " |")
+header = "| $x_i$ | " + " | ".join(f"$j={j}$" for j in range(len(X_N))) + " |"
+md("\n".join([header, "|---:|" + "---:|" * len(X_N), *rows]))
 ```
 
 ```python
-exacto = bessel_j0(0.28)
-parciales = [float(newton(X_N, Y_N, np.array(0.28), terminos=m)) for m in range(1, 8)]
+exact = bessel_j0(0.28)
+partial = [float(newton(X_N, Y_N, np.array(0.28), terms=m)) for m in range(1, 8)]
 md(
     "\n".join(
         [
-            f"$J_0(0.28)={exacto:.7f}$. Sumando un término de Newton a la vez:",
+            f"$J_0(0.28)={exact:.7f}$. Adding one Newton term at a time:",
             "",
-            "| términos | grado | $p(0.28)$ | error |",
+            "| terms | degree | $p(0.28)$ | error |",
             "|---:|---:|---:|---:|",
             *[
-                f"| {m + 1} | {m} | {p:.7f} | {abs(p - exacto):.1e} |"
-                for m, p in enumerate(parciales)
+                f"| {m + 1} | {m} | {p:.7f} | {abs(p - exact):.1e} |"
+                for m, p in enumerate(partial)
             ],
         ]
     )
@@ -161,35 +163,35 @@ md(
 ```
 
 ```python hidden
-altos = [abs(p - exacto) for p in parciales[4:]]
+high = [abs(p - exact) for p in partial[4:]]
 md(
     rf"""
-    Desde el grado 4 el error queda entre {min(altos):.1e} y {max(altos):.1e},
-    del orden del redondeo de los datos a 5 decimales (hasta $5\times10^{{-6}}$
-    por dato): ya no mejora con más nodos. Cada fila agrega un término sin tocar
-    los anteriores. En la forma de Lagrange habría que recalcular todos los
-    $L_i$.
+    From degree 4 on, the error stays between {min(high):.1e} and
+    {max(high):.1e}, the size of rounding the data to 5 decimals (up to
+    $5\times10^{{-6}}$ per value), so more nodes no longer help. Each row adds a
+    term without touching the earlier ones. The Lagrange form would recompute
+    every $L_i$.
     """
 )
 ```
 
-Que Lagrange y Newton son el mismo polinomio se comprueba evaluando ambos en una
-malla:
+Evaluating both forms on a grid confirms that Lagrange and Newton give the same
+polynomial:
 
 ```python
 t = np.linspace(0.1, 1.3, 500)
-diferencia = np.max(np.abs(lagrange(X_N, Y_N, t) - newton(X_N, Y_N, t)))
+difference = np.max(np.abs(lagrange(X_N, Y_N, t) - newton(X_N, Y_N, t)))
 md(
-    f"Máxima diferencia entre Lagrange y Newton sobre $[0.1,1.3]$: "
-    f"{diferencia:.1e}, es decir, redondeo de `float64`."
+    f"Largest difference between Lagrange and Newton on $[0.1,1.3]$: "
+    f"{difference:.1e}, which is `float64` rounding."
 )
 ```
 
-## Nodos equiespaciados: diferencias finitas
+## Equally spaced nodes: finite differences
 
-Con paso $h$ constante, $[x_i,\ldots,x_{i+j}]=\Delta^jf_i/(j!\,h^j)$ y el
-polinomio queda en términos de las diferencias finitas. Con $s=(x-x_0)/h$, hacia
-adelante
+With a constant step $h$, $[x_i,\ldots,x_{i+j}]=\Delta^jf_i/(j!\,h^j)$ and the
+polynomial can be written with finite differences. With $s=(x-x_0)/h$, the
+forward form is
 
 $$
 \begin{aligned}
@@ -198,46 +200,46 @@ p(x) &= \sum_{k=0}^n\binom sk\Delta^kf_0,\\
 \end{aligned}
 $$
 
-y con $s=(x-x_n)/h$, hacia atrás (con $\nabla f_i=f_i-f_{i-1}$)
+and with $s=(x-x_n)/h$ the backward form (with $\nabla f_i=f_i-f_{i-1}$) is
 
 $$
 p(x)=\sum_{k=0}^n\binom{s+k-1}{k}\nabla^kf_n .
 $$
 
-Dos tablas con paso constante. La primera, $x=150,160,\ldots,210$ con $y=35.5$,
-$37.8$, $43.6$, $45.7$, $47.3$, $50.1$, $51.2$, se interpola en $x=162$ con la
-fórmula hacia adelante. La segunda, $x=500,700,\ldots,1900$ con $y=365$,
-$361.6$, $370.74$, $379.68$, $384.46$, $395.5$, $395.95$, $397$, se interpola en
-$x=1000$ con la fórmula hacia atrás. Ambas se comparan con las diferencias
-divididas.
+Two tables have a constant step. The first, $x=150,160,\ldots,210$ with
+$y=35.5$, $37.8$, $43.6$, $45.7$, $47.3$, $50.1$, $51.2$, is interpolated at
+$x=162$ with the forward formula. The second, $x=500,700,\ldots,1900$ with
+$y=365$, $361.6$, $370.74$, $379.68$, $384.46$, $395.5$, $395.95$, $397$, is
+interpolated at $x=1000$ with the backward formula. Both are compared with
+divided differences.
 
 ```python
-def binomial_generalizado(s, k):
+def generalised_binomial(s, k):
     """s (s - 1) ... (s - k + 1) / k!"""
-    resultado = 1.0
+    result = 1.0
     for i in range(k):
-        resultado *= (s - i) / (i + 1)
-    return resultado
+        result *= (s - i) / (i + 1)
+    return result
 
 
-def tabla_diferencias(y):
-    columnas = [np.asarray(y, dtype=float)]
-    while len(columnas[-1]) > 1:
-        columnas.append(np.diff(columnas[-1]))
-    return columnas
+def difference_table(y):
+    columns = [np.asarray(y, dtype=float)]
+    while len(columns[-1]) > 1:
+        columns.append(np.diff(columns[-1]))
+    return columns
 
 
-def newton_adelante(x0, h, y, xi):
+def newton_forward(x0, h, y, xi):
     s = (xi - x0) / h
-    tabla = tabla_diferencias(y)
-    return sum(binomial_generalizado(s, k) * tabla[k][0] for k in range(len(tabla)))
+    table = difference_table(y)
+    return sum(generalised_binomial(s, k) * table[k][0] for k in range(len(table)))
 
 
-def newton_atras(xn, h, y, xi):
+def newton_backward(xn, h, y, xi):
     s = (xi - xn) / h
-    tabla = tabla_diferencias(y)
+    table = difference_table(y)
     return sum(
-        binomial_generalizado(s + k - 1, k) * tabla[k][-1] for k in range(len(tabla))
+        generalised_binomial(s + k - 1, k) * table[k][-1] for k in range(len(table))
     )
 
 
@@ -245,20 +247,20 @@ x_a = 150.0 + 10.0 * np.arange(7)
 y_a = np.array([35.5, 37.8, 43.6, 45.7, 47.3, 50.1, 51.2])
 x_b = 500.0 + 200.0 * np.arange(8)
 y_b = np.array([365.0, 361.6, 370.74, 379.68, 384.46, 395.5, 395.95, 397.0])
-adelante = newton_adelante(x_a[0], 10.0, y_a, 162.0)
-atras = newton_atras(x_b[-1], 200.0, y_b, 1000.0)
+forward = newton_forward(x_a[0], 10.0, y_a, 162.0)
+backward = newton_backward(x_b[-1], 200.0, y_b, 1000.0)
 dd_a = float(newton(x_a, y_a, np.array(162.0)))
 dd_b = float(newton(x_b, y_b, np.array(1000.0)))
 ```
 
-La tabla de diferencias hacia adelante de la primera serie:
+The forward difference table of the first series:
 
 ```python hidden
-diferencias = tabla_diferencias(y_a)
+differences = difference_table(y_a)
 n = len(y_a)
-filas = [
+rows = [
     f"| {i} | "
-    + " | ".join(f"{diferencias[j][i]:.2f}" if i < n - j else "" for j in range(n))
+    + " | ".join(f"{differences[j][i]:.2f}" if i < n - j else "" for j in range(n))
     + " |"
     for i in range(n)
 ]
@@ -267,7 +269,7 @@ md(
         [
             "| $i$ | " + " | ".join(f"$\\Delta^{j}$" for j in range(n)) + " |",
             "|---:|" + "---:|" * n,
-            *filas,
+            *rows,
         ]
     )
 )
@@ -277,163 +279,158 @@ md(
 md(
     "\n".join(
         [
-            "| serie | fórmula | $x$ | $p(x)$ | diferencias divididas |",
+            "| series | formula | $x$ | $p(x)$ | divided differences |",
             "|---|---|---:|---:|---:|",
-            f"| 1 | adelante | 162 | {adelante:.6f} | {dd_a:.6f} |",
-            f"| 2 | atrás | 1000 | {atras:.6f} | {dd_b:.6f} |",
+            f"| 1 | forward | 162 | {forward:.6f} | {dd_a:.6f} |",
+            f"| 2 | backward | 1000 | {backward:.6f} | {dd_b:.6f} |",
         ]
     )
 )
 ```
 
-Las dos formas coinciden hasta el redondeo. La de adelante construye el
-polinomio desde el primer nodo y la de atrás desde el último, y sirven para
-interpolar cerca de ese extremo de la tabla. En la tabla de diferencias de la
-primera serie, $\Delta^k$ no decrece con $k$ (2.3, 3.5, $-7.2$, 10.4, $-11.9$,
-8.8): los datos tienen ruido, y el polinomio de grado 6 que pasa por todos ellos
-lo incorpora. Truncar la serie en un orden bajo suele dar un valor más razonable
-que usar todos los nodos.
+The two forms agree to rounding. The forward form builds the polynomial from the
+first node and the backward form from the last, so each suits interpolation near
+its end of the table. In the difference table of the first series, $\Delta^k$
+does not shrink with $k$ (2.3, 3.5, $-7.2$, 10.4, $-11.9$, 8.8). The data are
+noisy, and the degree-6 polynomial through all of them follows the noise.
+Truncating the series at a low order usually gives a more sensible value than
+using every node.
 
-## El fenómeno de Runge
+## Runge's phenomenon
 
-Más nodos no significa mejor aproximación. El error de interpolación es
+More nodes do not always give a better approximation. The interpolation error is
 
 $$
 f(x)-p(x)=\frac{f^{(n+1)}(\xi)}{(n+1)!}\prod_{i=0}^n(x-x_i),
 $$
 
-y el producto depende solo de los nodos. Para nodos equiespaciados es pequeño en
-el centro y grande cerca de los extremos. Con $f(x)=\dfrac1{1+25x^2}$ en
-$[-1,1]$, las derivadas crecen tan rápido (hay polos en $x=\pm i/5$) que el
-error crece con el grado. Los nodos de Chebyshev,
-$x_i=\cos\frac{(2i+1)\pi}{2(n+1)}$, se agrupan hacia los extremos y hacen
-pequeño el producto.
+and the product depends only on the nodes. For equally spaced nodes it is small
+in the middle and large near the ends. With $f(x)=\dfrac1{1+25x^2}$ on $[-1,1]$
+the derivatives grow so fast (there are poles at $x=\pm i/5$) that the error
+grows with the degree. Chebyshev nodes, $x_i=\cos\frac{(2i+1)\pi}{2(n+1)}$,
+crowd towards the ends and keep the product small.
 
 ```python
 def runge(x):
     return 1.0 / (1.0 + 25.0 * x**2)
 
 
-def nodos_equiespaciados(n):
+def equispaced_nodes(n):
     return np.linspace(-1.0, 1.0, n + 1)
 
 
-def nodos_chebyshev(n):
+def chebyshev_nodes(n):
     return np.cos((2 * np.arange(n + 1) + 1) * np.pi / (2 * (n + 1)))
 
 
-MALLA = np.linspace(-1.0, 1.0, 4001)
-GRADOS = np.arange(2, 41, 2)
+GRID = np.linspace(-1.0, 1.0, 4001)
+DEGREES = np.arange(2, 41, 2)
 
 
-def error_maximo(nodos, n, malla):
-    x = nodos(n)
-    return np.max(np.abs(lagrange(x, runge(x), malla) - runge(malla)))
+def max_error(nodes, n, grid):
+    x = nodes(n)
+    return np.max(np.abs(lagrange(x, runge(x), grid) - runge(grid)))
 
 
-errores_runge = {
-    "equiespaciados": np.array(
-        [error_maximo(nodos_equiespaciados, n, MALLA) for n in GRADOS]
-    ),
-    "Chebyshev": np.array([error_maximo(nodos_chebyshev, n, MALLA) for n in GRADOS]),
+runge_errors = {
+    "equispaced": np.array([max_error(equispaced_nodes, n, GRID) for n in DEGREES]),
+    "Chebyshev": np.array([max_error(chebyshev_nodes, n, GRID) for n in DEGREES]),
 }
-centro = MALLA[np.abs(MALLA) <= 0.5]
-errores_centro = np.array(
-    [error_maximo(nodos_equiespaciados, n, centro) for n in GRADOS]
-)
+middle = GRID[np.abs(GRID) <= 0.5]
+middle_errors = np.array([max_error(equispaced_nodes, n, middle) for n in DEGREES])
 ```
 
 ```python hidden
-grados = GRADOS[GRADOS <= 20]
-grado = parameter("n", grados, value=14, format="{}")
-en_grados = np.isin(GRADOS, grados)
+degrees = DEGREES[DEGREES <= 20]
+degree = parameter("n", degrees, value=14, format="{}")
+in_degrees = np.isin(DEGREES, degrees)
 md(
     rf"""
-    Arrastra el grado: con $n = {grado}$ el error máximo es
-    {grado.each(errores_runge["equiespaciados"][en_grados]):.2g} con nodos
-    equiespaciados y {grado.each(errores_runge["Chebyshev"][en_grados]):.2g}
-    con nodos de Chebyshev. Los primeros oscilan cada vez más cerca de los
-    extremos; los segundos se acercan a la función.
+    Drag the degree. At $n = {degree}$ the largest error is
+    {degree.each(runge_errors["equispaced"][in_degrees]):.2g} with equally
+    spaced nodes and {degree.each(runge_errors["Chebyshev"][in_degrees]):.2g}
+    with Chebyshev nodes. The first oscillates more and more near the ends; the
+    second closes in on the function.
     """
 )
 ```
 
 ```python hidden
 RHO = (1 + np.sqrt(26)) / 5
-malla = MALLA[::10]
+grid = GRID[::10]
 
 
-def nodos_rellenos(n):
-    """Los nodos equiespaciados de grado n, completados con NaN hasta el mayor grado."""
-    x = np.full(grados[-1] + 1, np.nan)
-    x[: n + 1] = nodos_equiespaciados(n)
+def padded_nodes(n):
+    """The equally spaced nodes of degree n, padded with NaN to the top degree."""
+    x = np.full(degrees[-1] + 1, np.nan)
+    x[: n + 1] = equispaced_nodes(n)
     return x
 
 
 P.grid(
     P.figure(
-        P.line(x=malla, y=runge(malla), series="1/(1+25x²)", strokeWidth=2.5),
+        P.line(x=grid, y=runge(grid), series="1/(1+25x²)", strokeWidth=2.5),
         *(
             P.line(
-                x=malla,
+                x=grid,
                 y=np.array(
-                    [lagrange(nodos(n), runge(nodos(n)), malla) for n in grados]
+                    [lagrange(nodes(n), runge(nodes(n)), grid) for n in degrees]
                 ),
-                series=nombre,
+                series=name,
                 clip=True,
             )
-            for nombre, nodos in (
-                ("equiespaciados", nodos_equiespaciados),
-                ("Chebyshev", nodos_chebyshev),
+            for name, nodes in (
+                ("equispaced", equispaced_nodes),
+                ("Chebyshev", chebyshev_nodes),
             )
         ),
         P.dot(
-            x=np.array([nodos_rellenos(n) for n in grados]),
-            y=np.array([runge(nodos_rellenos(n)) for n in grados]),
+            x=np.array([padded_nodes(n) for n in degrees]),
+            y=np.array([runge(padded_nodes(n)) for n in degrees]),
             r=3,
-            series="nodos equiespaciados",
+            series="equispaced nodes",
         ),
-        frames=grado,
-        title="Polinomio interpolante",
+        frames=degree,
+        title="Interpolating polynomial",
         x={"label": "x"},
         y={"domain": [-0.6, 1.4]},
         grid=True,
     ),
     P.figure(
         *(
-            P.line(x=GRADOS, y=e, series=nombre, marker="dot")
-            for nombre, e in errores_runge.items()
+            P.line(x=DEGREES, y=e, series=name, marker="dot")
+            for name, e in runge_errors.items()
         ),
         P.line(
-            x=GRADOS,
-            y=errores_runge["Chebyshev"][-1] * RHO ** (GRADOS[-1] - GRADOS),
+            x=DEGREES,
+            y=runge_errors["Chebyshev"][-1] * RHO ** (DEGREES[-1] - DEGREES),
             series="ρ⁻ⁿ, ρ = (1+√26)/5",
             strokeDasharray="1 3",
         ),
-        P.ruleX(x=grados[:, None], strokeOpacity=0.3),
-        frames=grado,
-        title="Error máximo en [−1, 1]",
-        x={"label": "grado n"},
+        P.ruleX(x=degrees[:, None], strokeOpacity=0.3),
+        frames=degree,
+        title="Largest error on [−1, 1]",
+        x={"label": "degree n"},
         y={"type": "log"},
         grid=True,
     ),
 )
 ```
 
-El error máximo sobre una malla de 4001 puntos, con nodos equiespaciados en
-$[-1,1]$ y en el centro $[-0.5,0.5]$, y con nodos de Chebyshev en $[-1,1]$:
+The largest error on a grid of 4001 points, with equally spaced nodes on
+$[-1,1]$ and on the middle $[-0.5,0.5]$, and with Chebyshev nodes on $[-1,1]$:
 
 ```python hidden
-indice = {int(n): k for k, n in enumerate(GRADOS)}
+index = {int(n): k for k, n in enumerate(DEGREES)}
 md(
     "\n".join(
         [
-            "| grado $n$ | equiespaciados | centro | Chebyshev |",
+            "| degree $n$ | equispaced | middle | Chebyshev |",
             "|---:|---:|---:|---:|",
             *[
-                f"| {n} | {errores_runge['equiespaciados'][indice[n]]:.1e} "
-                f"| {errores_centro[indice[n]]:.1e} "
-                f"| {errores_runge['Chebyshev'][indice[n]]:.1e} |"
+                f"| {n} | {runge_errors['equispaced'][index[n]]:.1e} "
+                f"| {middle_errors[index[n]]:.1e} "
+                f"| {runge_errors['Chebyshev'][index[n]]:.1e} |"
                 for n in (6, 10, 20, 30, 40)
             ],
         ]
@@ -441,29 +438,28 @@ md(
 )
 ```
 
-Con nodos equiespaciados el error en $[-1,1]$ crece con $n$ (las oscilaciones
-cerca de $x=\pm1$ de la gráfica izquierda), pero en el centro, $|x|\le0.5$,
-sigue bajando. Con nodos de Chebyshev el error baja geométricamente, como
-$\rho^{-n}$. La razón la fija la distancia de los polos de $f$ al intervalo:
-$\rho$ es la suma de semiejes de la elipse con focos $\pm1$ que pasa por los
-polos, $\rho=|z+\sqrt{z^2-1}|$ con $z=i/5$. Trefethen (_Approximation Theory and
-Approximation Practice_, 2013, teorema 8.2) lo demuestra para los puntos de
-Chebyshev de segunda especie; los de aquí son de primera especie, y la medida de
-abajo muestra la misma razón.
+With equally spaced nodes the error on $[-1,1]$ grows with $n$ (the oscillations
+near $x=\pm1$ in the left plot), but in the middle, $|x|\le0.5$, it keeps
+falling. With Chebyshev nodes the error falls geometrically, as $\rho^{-n}$. The
+distance from the poles of $f$ to the interval sets the ratio: $\rho$ is the sum
+of the semi-axes of the ellipse with foci $\pm1$ that passes through the poles,
+$\rho=|z+\sqrt{z^2-1}|$ with $z=i/5$. Trefethen (_Approximation Theory and
+Approximation Practice_, 2013, theorem 8.2) proves it for Chebyshev points of
+the second kind. The points here are of the first kind, and the measurement
+below shows the same ratio.
 
 ```python hidden
-rapidos = GRADOS >= 10
-razon = np.exp(
-    -np.polyfit(GRADOS[rapidos], np.log(errores_runge["Chebyshev"][rapidos]), 1)[0]
+fast = DEGREES >= 10
+ratio = np.exp(
+    -np.polyfit(DEGREES[fast], np.log(runge_errors["Chebyshev"][fast]), 1)[0]
 )
 md(
     rf"""
-    Para $z=i/5$, $\rho=(1+\sqrt{{26}})/5={RHO:.4f}$. Una recta ajustada al
-    logaritmo del error de Chebyshev entre $n=10$ y $n={GRADOS[-1]}$ da una
-    razón de {razon:.4f} por grado. La causa de la divergencia está en los
-    nodos, no en la función ni en la aritmética: interpolar con polinomios de
-    grado alto en nodos equiespaciados es una mala idea aunque no haya error de
-    redondeo.
+    For $z=i/5$, $\rho=(1+\sqrt{{26}})/5={RHO:.4f}$. A line fitted to the
+    logarithm of the Chebyshev error between $n=10$ and $n={DEGREES[-1]}$ gives
+    a ratio of {ratio:.4f} per degree. The divergence comes from the nodes, not
+    from the function or the arithmetic: high-degree interpolation on equally
+    spaced nodes fails even without rounding error.
     """
 )
 ```

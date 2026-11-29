@@ -8,286 +8,284 @@ from quire import md
 from quire import plot as P
 ```
 
-# Error de punto flotante
+# Floating-point error
 
-Un número real se guarda como $(-1)^s\,(1.m)_2\times2^{e}$: un signo, un
-exponente y una mantisa de longitud fija. El 1 inicial no se guarda: un número
-con esa forma se llama **normal**. Con el exponente mínimo la forma pasa a
-$(0.m)_2$, y esos números **subnormales** llegan más cerca de cero a cambio de
-perder cifras. Solo unos cuantos reales caben, y el resto se redondea al más
-cercano. Cuando un real cae justo a medio camino entre dos, IEEE 754 elige el
-que tiene el último bit de mantisa en 0: el **redondeo al par**. De ahí salen
-todos los errores que siguen.
+A computer stores a real number in a fixed number of bits, so it can hold only
+finitely many of them. Every other real is rounded to the nearest one it can
+hold, and every computation rounds its result again. This article measures that
+rounding: how large it is, when it accumulates, and when it wipes out a result.
 
-| tipo   | NumPy     | signo | exponente | sesgo | mantisa |
-| ------ | --------- | ----: | --------: | ----: | ------: |
-| simple | `float32` |     1 |         8 |   127 |      23 |
-| doble  | `float64` |     1 |        11 |  1023 |      52 |
+The IEEE 754 standard stores a number as $(-1)^s\,(1.m)_2\times2^{e}$: a sign
+bit, an exponent and a mantissa of fixed length. The leading 1 is not stored,
+and a number of that form is called **normal**. At the smallest exponent the
+form becomes $(0.m)_2$. These **subnormal** numbers reach closer to zero at the
+cost of digits. When a real falls exactly halfway between two stored numbers,
+IEEE 754 picks the one whose last mantissa bit is 0. That rule is **round half
+to even**.
 
-El `float` de Python es un `float64`.
+| type   | NumPy     | sign | exponent | bias | mantissa |
+| ------ | --------- | ---: | -------: | ---: | -------: |
+| single | `float32` |    1 |        8 |  127 |       23 |
+| double | `float64` |    1 |       11 | 1023 |       52 |
 
-## Representación binaria
+Python's `float` is a `float64`.
 
-Un entero se convierte a base 2 dividiendo entre 2 y juntando los restos, del
-último al primero. La conversión inversa suma $r_i2^i$.
+## Binary representation
+
+An integer converts to base 2 by dividing by 2 and collecting the remainders,
+last to first. The inverse conversion sums $r_i2^i$.
 
 ```python
-def a_binario(n):
+def to_binary(n):
     if n == 0:
         return "0"
-    restos = []
+    remainders = []
     while n:
-        restos.append(str(n % 2))
+        remainders.append(str(n % 2))
         n //= 2
-    return "".join(reversed(restos))
+    return "".join(reversed(remainders))
 
 
-def de_binario(cadena):
-    return sum(int(r) * 2**i for i, r in enumerate(reversed(cadena)))
+def from_binary(digits):
+    return sum(int(r) * 2**i for i, r in enumerate(reversed(digits)))
 
 
-assert all(a_binario(n) == bin(n)[2:] for n in range(2000))
-assert all(de_binario(a_binario(n)) == n for n in range(2000))
+assert all(to_binary(n) == bin(n)[2:] for n in range(2000))
+assert all(from_binary(to_binary(n)) == n for n in range(2000))
 
-filas = [
-    f"| {n} | `{a_binario(n)}` | `{bin(n)[2:]}` | {de_binario(a_binario(n))} |"
+rows = [
+    f"| {n} | `{to_binary(n)}` | `{bin(n)[2:]}` | {from_binary(to_binary(n))} |"
     for n in [0, 1, 5, 10, 255, 1000, 2**20 + 1]
 ]
 md(
     "\n".join(
         [
-            "| $n$ | división entre 2 | `bin(n)` | de vuelta a decimal |",
+            "| $n$ | division by 2 | `bin(n)` | back to decimal |",
             "|---:|---|---|---:|",
-            *filas,
+            *rows,
         ]
     )
 )
 ```
 
-Los dos algoritmos coinciden con `bin` e `int(·, 2)` para los enteros de 0
-a 1999.
+Both algorithms agree with `bin` and `int(·, 2)` for the integers 0 to 1999.
 
-Las fracciones son más delicadas: $\tfrac1{10}$ no tiene desarrollo binario
-finito ($0.0\overline{0011}_2$), igual que $\tfrac13$ no tiene uno decimal
-finito. `float.hex` muestra el número que realmente se guarda, exacto, como una
-mantisa hexadecimal y un exponente de 2, y `Decimal(x)` muestra su valor decimal
-exacto.
+Fractions are harder. $\tfrac1{10}$ has no finite binary expansion
+($0.0\overline{0011}_2$), just as $\tfrac13$ has no finite decimal one.
+`float.hex` prints the number actually stored, exactly, as a hexadecimal
+mantissa and a power of 2. `Decimal(x)` prints its exact decimal value.
 
 ```python
-def campos64(x):
-    """Signo, exponente y mantisa de un float64 como cadenas de bits."""
+def fields64(x):
+    """Sign, exponent and mantissa of a float64 as bit strings."""
     (bits,) = struct.unpack(">Q", struct.pack(">d", x))
-    texto = f"{bits:064b}"
-    return texto[0], texto[1:12], texto[12:]
+    text = f"{bits:064b}"
+    return text[0], text[1:12], text[12:]
 
 
-def campos32(x):
+def fields32(x):
     (bits,) = struct.unpack(">I", struct.pack(">f", x))
-    texto = f"{bits:032b}"
-    return texto[0], texto[1:9], texto[9:]
+    text = f"{bits:032b}"
+    return text[0], text[1:9], text[9:]
 
 
-valores = [
+values = [
     ("1", 1.0),
     ("0.5", 0.5),
     ("0.1", 0.1),
     ("0.1+0.2", 0.1 + 0.2),
     ("0.3", 0.3),
 ]
-for nombre, valor in valores:
-    print(f"{nombre:>7}  {float.hex(valor)}\n         {Decimal(valor)}")
+for name, value in values:
+    print(f"{name:>7}  {float.hex(value)}\n         {Decimal(value)}")
 ```
 
-Estos son sus bits en `float64`, separados en signo, exponente y mantisa, y los
-de $0.1$ en `float32`:
+Here are their `float64` bits split into sign, exponent and mantissa, and the
+bits of $0.1$ in `float32`:
 
 ```python
-for nombre, valor in valores:
-    print(f"{nombre:>7} {' '.join(campos64(valor))}")
-s, e, m = campos32(0.1)
+for name, value in values:
+    print(f"{name:>7} {' '.join(fields64(value))}")
+s, e, m = fields32(0.1)
 print(f"\nfloat32 {s} {e} {m}")
 print(f"        = {Decimal(struct.unpack('>f', struct.pack('>f', 0.1))[0])}")
 ```
 
-`0.1 + 0.2` y `0.3` difieren en el último dígito hexadecimal (`...34` y
-`...33`): son dos números de `float64` vecinos, y `0.1 + 0.2 == 0.3` es falso.
-Para comparar resultados de punto flotante se usa una tolerancia, no `==`.
+`0.1 + 0.2` and `0.3` differ in the last hexadecimal digit (`...34` and
+`...33`). They are neighbouring `float64` numbers, so `0.1 + 0.2 == 0.3` is
+false. Floating-point results are compared with a tolerance, not with `==`.
 
-## Épsilon de máquina
+## Machine epsilon
 
-El épsilon de máquina $\varepsilon$ es la distancia entre $1$ y el siguiente
-número representable: $2^{-23}$ en `float32` y $2^{-52}$ en `float64`. Un número
-$x$ guardado con redondeo al más cercano tiene un error relativo de a lo sumo
-$\varepsilon/2$ (la _unidad de redondeo_).
+Machine epsilon $\varepsilon$ is the distance from $1$ to the next representable
+number: $2^{-23}$ in `float32` and $2^{-52}$ in `float64`. A number stored with
+round-to-nearest has a relative error of at most $\varepsilon/2$, the _unit
+roundoff_.
 
-El algoritmo clásico divide $e$ entre 2 mientras $1+e>1$. Este es su resultado y
-el de `numpy.finfo`:
+The textbook algorithm halves $e$ while $1+e>1$. Here is its result next to
+`numpy.finfo`:
 
 ```python
-def epsilon_por_biseccion(tipo):
-    """Divide e entre 2 mientras 1 + e > 1. Devuelve el último e y el previo."""
-    uno = tipo(1)
-    e = tipo(1)
-    previo = e
-    while uno + e > uno:
-        previo = e
-        e = e / tipo(2)
-    return e, previo
+def epsilon_by_halving(dtype):
+    """Halve e while 1 + e > 1. Return the last e and the one before it."""
+    one = dtype(1)
+    e = dtype(1)
+    previous = e
+    while one + e > one:
+        previous = e
+        e = e / dtype(2)
+    return e, previous
 
 
-filas = []
-for tipo in (np.float32, np.float64):
-    final, previo = epsilon_por_biseccion(tipo)
-    info = np.finfo(tipo)
-    filas.append(
-        f"| `{tipo.__name__}` | {float(final):.4e} | {float(previo):.4e} "
+rows = []
+for dtype in (np.float32, np.float64):
+    last, previous = epsilon_by_halving(dtype)
+    info = np.finfo(dtype)
+    rows.append(
+        f"| `{dtype.__name__}` | {float(last):.4e} | {float(previous):.4e} "
         f"| {float(info.eps):.4e} "
         f"| {float(info.tiny):.3e} | {float(info.max):.3e} | {info.precision} |"
     )
 md(
     "\n".join(
         [
-            "| tipo | último $e$ del bucle | $e$ previo | `finfo.eps` | `tiny` | `max` | cifras |",
+            "| type | last $e$ of the loop | previous $e$ | `finfo.eps` | `tiny` | `max` | digits |",
             "|---|---:|---:|---:|---:|---:|---:|",
-            *filas,
+            *rows,
         ]
     )
 )
 ```
 
-El bucle termina en el primer $e$ con $1+e=1$, que es $\varepsilon/2$:
-$1+\varepsilon/2$ está a medio camino entre dos números y el redondeo al par lo
-manda de vuelta a $1$. El valor anterior, $e$ previo, sí es $\varepsilon$. Un
-programa que imprime el último $e$ del bucle informa $\varepsilon/2$, la mitad
-del épsilon de máquina.
+The loop stops at the first $e$ with $1+e=1$, which is $\varepsilon/2$. The sum
+$1+\varepsilon/2$ lies halfway between two numbers, and round half to even sends
+it back to $1$. The previous value is $\varepsilon$. A program that prints the
+loop's last $e$ reports half the machine epsilon.
 
-`numpy.finfo` da $\varepsilon$ directamente. `tiny` es el menor normal positivo,
-`max` el mayor número finito y `cifras` el número aproximado de cifras decimales
-del tipo (`finfo.precision`).
+`numpy.finfo` gives $\varepsilon$ directly. `tiny` is the smallest positive
+normal number, `max` the largest finite number, and `digits` the approximate
+number of decimal digits the type holds (`finfo.precision`).
 
-El épsilon es la separación solo cerca de $1$. En general la separación entre
-vecinos crece con $|x|$, `numpy.spacing(x)`, de modo que el error _relativo_ se
-mantiene y el _absoluto_ no:
+Epsilon is the gap between numbers only near $1$. The gap grows with $|x|$, as
+`numpy.spacing(x)` shows, so the _relative_ error stays fixed and the _absolute_
+error does not:
 
 ```python
-filas = []
-for valor in [1.0, 1e3, 1e8, 2.0**24, 2.0**53]:
-    s32 = float(np.spacing(np.float32(valor)))
-    s64 = float(np.spacing(np.float64(valor)))
-    filas.append(
-        f"| {valor:.6g} | {s32:.3e} | {s32 / valor:.2e} | {s64:.3e} | {s64 / valor:.2e} |"
+rows = []
+for value in [1.0, 1e3, 1e8, 2.0**24, 2.0**53]:
+    s32 = float(np.spacing(np.float32(value)))
+    s64 = float(np.spacing(np.float64(value)))
+    rows.append(
+        f"| {value:.6g} | {s32:.3e} | {s32 / value:.2e} | {s64:.3e} | {s64 / value:.2e} |"
     )
 md(
     "\n".join(
         [
-            "| $x$ | `spacing`, `float32` | relativo | `spacing`, `float64` | relativo |",
+            "| $x$ | `spacing`, `float32` | relative | `spacing`, `float64` | relative |",
             "|---:|---:|---:|---:|---:|",
-            *filas,
+            *rows,
         ]
     )
 )
 ```
 
-En `float32`, $2^{24}=16\,777\,216$ es el primer entero que no tiene sucesor
-entero: $2^{24}+1$ se redondea a $2^{24}$. En `float64` ocurre en $2^{53}$.
+In `float32`, $2^{24}=16\,777\,216$ is the first integer whose successor is not
+representable: $2^{24}+1$ rounds to $2^{24}$. In `float64` this happens at
+$2^{53}$.
 
-## Acumulación de errores de redondeo: sumar 0.00001 muchas veces
+## Accumulated rounding: adding 0.00001 many times
 
-Se suma $10^{-5}$ diez mil veces a $1$. El valor exacto de la suma de los
-números decimales $1+10^4\cdot10^{-5}$ es $1.1$. Cuatro variantes:
+Add $10^{-5}$ to $1$ ten thousand times. The exact decimal sum
+$1+10^4\cdot10^{-5}$ is $1.1$. Four variants:
 
-1. acumulador `float64` y sumando `float64`;
-2. acumulador `float64` y sumando `float32` ($10^{-5}$ redondeado a simple, como
-   una constante `0.00001` sin sufijo en un programa Fortran de doble
-   precisión);
-3. todo en `float32`;
-4. todo en `float32`, sumando primero 100 grupos de 100 sumandos y después los
-   grupos (suma por bloques).
+1. a `float64` accumulator and a `float64` addend;
+2. a `float64` accumulator and a `float32` addend ($10^{-5}$ rounded to single,
+   like an unsuffixed `0.00001` constant in a double-precision Fortran program);
+3. everything in `float32`;
+4. everything in `float32`, adding 100 blocks of 100 addends first and then the
+   blocks (blocked summation).
 
 ```python
-def suma_naiva(valor, acumulador, n):
-    total = acumulador
+def naive_sum(value, accumulator, n):
+    total = accumulator
     for _ in range(n):
-        total = total + valor
+        total = total + value
     return total
 
 
-def suma_por_bloques(valor, acumulador, bloques, tamano):
-    total = acumulador
-    for _ in range(bloques):
-        parcial = type(valor)(0)
-        for _ in range(tamano):
-            parcial = parcial + valor
-        total = total + parcial
+def blocked_sum(value, accumulator, blocks, size):
+    total = accumulator
+    for _ in range(blocks):
+        partial = type(value)(0)
+        for _ in range(size):
+            partial = partial + value
+        total = total + partial
     return total
 
 
-resultados_suma = {
+sum_results = {
     "1. `float64` + `float64`": float(
-        suma_naiva(np.float64(1e-5), np.float64(1.0), 10_000)
+        naive_sum(np.float64(1e-5), np.float64(1.0), 10_000)
     ),
     "2. `float64` + `float32`": float(
-        suma_naiva(np.float64(np.float32(1e-5)), np.float64(1.0), 10_000)
+        naive_sum(np.float64(np.float32(1e-5)), np.float64(1.0), 10_000)
     ),
-    "3. todo `float32`": float(suma_naiva(np.float32(1e-5), np.float32(1.0), 10_000)),
-    "4. `float32` por bloques": float(
-        suma_por_bloques(np.float32(1e-5), np.float32(1.0), 100, 100)
+    "3. all `float32`": float(naive_sum(np.float32(1e-5), np.float32(1.0), 10_000)),
+    "4. `float32` in blocks": float(
+        blocked_sum(np.float32(1e-5), np.float32(1.0), 100, 100)
     ),
 }
 md(
     "\n".join(
         [
-            "| variante | resultado | $\\lvert\\mathrm{resultado}-1.1\\rvert$ |",
+            "| variant | result | $\\lvert\\mathrm{result}-1.1\\rvert$ |",
             "|---|---:|---:|",
-            *[
-                f"| {n} | {v!r} | {abs(v - 1.1):.1e} |"
-                for n, v in resultados_suma.items()
-            ],
+            *[f"| {n} | {v!r} | {abs(v - 1.1):.1e} |" for n, v in sum_results.items()],
         ]
     )
 )
 ```
 
 ```python hidden
-unidad = float(np.float32(1e-5))
+unit = float(np.float32(1e-5))
 md(
     f"""
-    $10^{{-5}}$ en `float32` es {unidad!r}, que difiere de $10^{{-5}}$ en
-    {abs(unidad - 1e-5) / 1e-5:.1e} en relación. Esa diferencia se repite diez
-    mil veces y da el error de la variante 2, que es un error de
-    _representación_, no de acumulación: es del orden de $\\varepsilon_{{32}}/2$
-    por cada sumando. En la variante 3 el error crece mucho más porque cada suma
-    redondea el resultado a 24 bits.
+    $10^{{-5}}$ in `float32` is {unit!r}, a relative difference of
+    {abs(unit - 1e-5) / 1e-5:.1e} from $10^{{-5}}$. That difference repeats ten
+    thousand times and gives the error of variant 2. It is an error of
+    _representation_, not of accumulation, of order $\\varepsilon_{{32}}/2$ per
+    addend. In variant 3 the error grows much faster because every addition
+    rounds the running total to 24 bits.
     """
 )
 ```
 
-Para ver el crecimiento se suma $10^{-5}$ en `float32` hasta $N=2\times10^5$ de
-tres maneras y se compara con la suma exacta de los mismos sumandos: acumulando
-en serie, con la suma por pares de NumPy (`numpy.sum`) y acumulando en serie en
-`float64`.
+To see the growth, add $10^{-5}$ in `float32` up to $N=2\times10^5$ times in
+three ways and compare with the exact sum of the same addends: a serial
+`float32` accumulator, NumPy's pairwise summation (`numpy.sum`), and a serial
+`float64` accumulator.
 
 ```python
 N_MAX = 200_000
-unidad32 = np.float32(1e-5)
-paso = np.full(N_MAX, unidad32)
+unit32 = np.float32(1e-5)
+step = np.full(N_MAX, unit32)
 
 
-def error_exacto(suma, n):
-    exacta = 1 + n * Fraction(float(unidad32))
-    return float(abs(Fraction(float(suma)) - exacta))
+def exact_error(total, n):
+    exact = 1 + n * Fraction(float(unit32))
+    return float(abs(Fraction(float(total)) - exact))
 
 
-ns_suma = np.unique(np.logspace(1, np.log10(N_MAX), 40).astype(int))
-serie32 = np.cumsum(np.concatenate([[np.float32(1.0)], paso]), dtype=np.float32)
-serie64 = np.cumsum(np.concatenate([[1.0], paso.astype(np.float64)]), dtype=np.float64)
-error_suma = {
-    "serie, float32": np.array([error_exacto(serie32[n], n) for n in ns_suma]),
-    "serie, float64": np.array([error_exacto(serie64[n], n) for n in ns_suma]),
-    "por pares, float32": np.array(
+sum_ns = np.unique(np.logspace(1, np.log10(N_MAX), 40).astype(int))
+serial32 = np.cumsum(np.concatenate([[np.float32(1.0)], step]), dtype=np.float32)
+serial64 = np.cumsum(np.concatenate([[1.0], step.astype(np.float64)]), dtype=np.float64)
+sum_error = {
+    "serial, float32": np.array([exact_error(serial32[n], n) for n in sum_ns]),
+    "serial, float64": np.array([exact_error(serial64[n], n) for n in sum_ns]),
+    "pairwise, float32": np.array(
         [
-            error_exacto(np.sum(np.concatenate([[np.float32(1.0)], paso[:n]])), n)
-            for n in ns_suma
+            exact_error(np.sum(np.concatenate([[np.float32(1.0)], step[:n]])), n)
+            for n in sum_ns
         ]
     ),
 }
@@ -296,75 +294,74 @@ error_suma = {
 ```python hidden
 P.figure(
     *(
-        P.line(x=ns_suma[e > 0], y=e[e > 0], series=nombre, marker="dot")
-        for nombre, e in error_suma.items()
+        P.line(x=sum_ns[e > 0], y=e[e > 0], series=name, marker="dot")
+        for name, e in sum_error.items()
         if e.any()
     ),
     P.line(
-        x=ns_suma,
-        y=np.finfo(np.float32).eps / 2 * ns_suma,
+        x=sum_ns,
+        y=np.finfo(np.float32).eps / 2 * sum_ns,
         series="N ε₃₂/2",
         strokeDasharray="2 3",
     ),
-    title="Error de 1 + N·10⁻⁵ (los sumandos son float32)",
-    x={"label": "N sumandos de 10⁻⁵", "type": "log"},
-    y={"label": "error absoluto de la suma", "type": "log"},
+    title="Error of 1 + N·10⁻⁵ (float32 addends)",
+    x={"label": "N addends of 10⁻⁵", "type": "log"},
+    y={"label": "absolute error of the sum", "type": "log"},
     grid=True,
 )
 ```
 
 ```python hidden
-i = len(ns_suma) - 1
+i = len(sum_ns) - 1
 md(
     f"""
-    En $N={ns_suma[i]}$ el error de la serie en `float32` es
-    {error_suma["serie, float32"][i]:.1e}, el de la suma por pares
-    {error_suma["por pares, float32"][i]:.1e} y el de `float64`
-    {error_suma["serie, float64"][i]:.1e}. Cada suma en serie redondea un
-    resultado de tamaño $\\approx1$, de modo que cada sumando de $10^{{-5}}$
-    pierde cifras: ese es el error de _absorción_. La suma por pares suma
-    primero números de tamaño parecido, y su error se queda en el redondeo del
-    resultado final ($\\sim\\varepsilon_{{32}}$). En `float64` la suma sale
-    exacta: cada sumando tiene 24 bits significativos y $N\\le2^{{18}}$
-    sumandos necesitan a lo sumo 42 bits, menos que los 53 de la mantisa, así
-    que su error es cero y no aparece en la gráfica.
+    At $N={sum_ns[i]}$ the serial `float32` sum is off by
+    {sum_error["serial, float32"][i]:.1e}, the pairwise sum by
+    {sum_error["pairwise, float32"][i]:.1e} and the `float64` sum by
+    {sum_error["serial, float64"][i]:.1e}. Each serial addition rounds a result
+    of size $\\approx1$, so each addend of $10^{{-5}}$ loses digits. That is
+    _absorption_. Pairwise summation adds numbers of similar size first, and its
+    error stays at the rounding of the final result ($\\sim\\varepsilon_{{32}}$).
+    In `float64` the sum is exact: each addend has 24 significant bits and
+    $N\\le2^{{18}}$ addends need at most 42 bits, fewer than the 53 of the
+    mantissa, so its error is zero and does not appear on the log plot.
     """
 )
 ```
 
-## Absorción: un término pequeño que desaparece
+## Absorption: a small term that vanishes
 
-Se evalúa $d(\theta)=\cos 1-\tfrac12\theta\sin 1$ para
-$\theta=10^{-1},10^{-2},\ldots,10^{-12}$ (el desarrollo de Taylor de
-$\cos(1+\theta/2)$ a primer orden en $\theta$). Cuando $\tfrac12\theta\sin 1$ es
-menor que la mitad de la separación entre números cercanos a $\cos1\approx0.54$,
-restarlo no cambia el resultado: $d(\theta)=\cos 1$.
+Evaluate $d(\theta)=\cos 1-\tfrac12\theta\sin 1$ for
+$\theta=10^{-1},10^{-2},\ldots,10^{-12}$. This is the first-order Taylor
+expansion of $\cos(1+\theta/2)$ in $\theta$. Once $\tfrac12\theta\sin 1$ is
+smaller than half the gap between numbers near $\cos1\approx0.54$, subtracting
+it changes nothing: $d(\theta)=\cos 1$.
 
 ```python
-filas = []
-primera32 = primera64 = None
+rows = []
+first32 = first64 = None
 theta32, theta64 = np.float32(0.1), 0.1
 cos32, sin32 = np.cos(np.float32(1)), np.sin(np.float32(1))
 for k in range(1, 13):
-    efecto32 = float(cos32 - (cos32 - np.float32(0.5) * theta32 * sin32))
-    efecto64 = float(np.cos(1.0) - (np.cos(1.0) - 0.5 * theta64 * np.sin(1.0)))
-    termino = 0.5 * float(theta32) * float(np.sin(1.0))
-    if primera32 is None and efecto32 == 0:
-        primera32 = k
-    if primera64 is None and efecto64 == 0:
-        primera64 = k
-    filas.append(
-        f"| $10^{{-{k}}}$ | {termino:.3e} | {efecto32:.3e} "
-        f"| {abs(efecto32 - termino) / termino:.1e} | {efecto64:.3e} |"
+    effect32 = float(cos32 - (cos32 - np.float32(0.5) * theta32 * sin32))
+    effect64 = float(np.cos(1.0) - (np.cos(1.0) - 0.5 * theta64 * np.sin(1.0)))
+    term = 0.5 * float(theta32) * float(np.sin(1.0))
+    if first32 is None and effect32 == 0:
+        first32 = k
+    if first64 is None and effect64 == 0:
+        first64 = k
+    rows.append(
+        f"| $10^{{-{k}}}$ | {term:.3e} | {effect32:.3e} "
+        f"| {abs(effect32 - term) / term:.1e} | {effect64:.3e} |"
     )
     theta32 = theta32 / np.float32(10)
     theta64 = theta64 / 10
 md(
     "\n".join(
         [
-            "| $\\theta$ | $\\tfrac12\\theta\\sin1$ | $\\cos1-d$, `float32` | error relativo | $\\cos1-d$, `float64` |",
+            "| $\\theta$ | $\\tfrac12\\theta\\sin1$ | $\\cos1-d$, `float32` | relative error | $\\cos1-d$, `float64` |",
             "|---:|---:|---:|---:|---:|",
-            *filas,
+            *rows,
         ]
     )
 )
@@ -372,61 +369,59 @@ md(
 
 ```python hidden
 md(
-    f"En `float32` el término se pierde por completo desde $\\theta=10^{{-{primera32}}}$. "
+    f"In `float32` the term is lost entirely from $\\theta=10^{{-{first32}}}$ on. "
     + (
-        "En `float64` no se pierde en este rango ($10^{-12}\\gg\\varepsilon_{64}$)."
-        if primera64 is None
-        else f"En `float64` se pierde desde $\\theta=10^{{-{primera64}}}$."
+        "In `float64` it is not lost in this range ($10^{-12}\\gg\\varepsilon_{64}$)."
+        if first64 is None
+        else f"In `float64` it is lost from $\\theta=10^{{-{first64}}}$ on."
     )
 )
 ```
 
-Antes de desaparecer, el término ya sale con error en `float32`: el error
-relativo del efecto de $\theta$ crece al bajar $\theta$, porque lo que se resta
-es del tamaño de la separación entre números cercanos a $\cos1$.
+Before it vanishes, the term already comes out wrong in `float32`. The relative
+error of the effect of $\theta$ grows as $\theta$ falls, because the amount
+subtracted is the size of the gap between numbers near $\cos1$.
 
-## Cancelación: restar números casi iguales
+## Cancellation: subtracting nearly equal numbers
 
-La resta de dos números cercanos es exacta, pero deja visible el error que ya
-tenían. Para $x$ pequeño, $1-\cos x\approx x^2/2$ se calcula restando dos
-números cercanos a $1$, de modo que $\cos x$ guarda solo unas pocas cifras de lo
-que importa. La identidad $1-\cos x=2\sin^2(x/2)$ evita la resta. El cociente
-$(1-\cos x)/x^2$ debe tender a $\tfrac12$.
+Subtracting two close numbers is exact, but it exposes the error they already
+carried. For small $x$, $1-\cos x\approx x^2/2$ comes from subtracting two
+numbers close to $1$, so $\cos x$ keeps only a few digits of the part that
+matters. The identity $1-\cos x=2\sin^2(x/2)$ avoids the subtraction. The ratio
+$(1-\cos x)/x^2$ should tend to $\tfrac12$.
 
 ```python
-filas = []
+rows = []
 for k in range(1, 11):
     x = 10.0**-k
-    directa = (1 - np.cos(x)) / x**2
-    estable = 2 * np.sin(x / 2) ** 2 / x**2
+    direct = (1 - np.cos(x)) / x**2
+    stable = 2 * np.sin(x / 2) ** 2 / x**2
     x32 = np.float32(x)
-    directa32 = (np.float32(1) - np.cos(x32)) / x32**2
-    filas.append(
-        f"| $10^{{-{k}}}$ | {directa32:.6f} | {directa:.12f} | {estable:.12f} |"
-    )
+    direct32 = (np.float32(1) - np.cos(x32)) / x32**2
+    rows.append(f"| $10^{{-{k}}}$ | {direct32:.6f} | {direct:.12f} | {stable:.12f} |")
 md(
     "\n".join(
         [
-            "| $x$ | directa, `float32` | directa, `float64` | $2\\sin^2(x/2)/x^2$ |",
+            "| $x$ | direct, `float32` | direct, `float64` | $2\\sin^2(x/2)/x^2$ |",
             "|---:|---:|---:|---:|",
-            *filas,
+            *rows,
         ]
     )
 )
 ```
 
 ```python hidden
-umbral = {t: np.sqrt(np.finfo(t).eps / 2) for t in (np.float32, np.float64)}
+threshold = {t: np.sqrt(np.finfo(t).eps / 2) for t in (np.float32, np.float64)}
 md(
     rf"""
-    La fórmula directa pierde cifras al reducir $x$ y acaba en $0$ cuando
-    $\cos x$ se redondea a $1$. Justo debajo de $1$ los números están separados
-    por $\varepsilon/2$, así que $\cos x\approx1-x^2/2$ se redondea a $1$ cuando
-    $x^2/2<\varepsilon/4$, es decir $x<\sqrt{{\varepsilon/2}}$:
-    {umbral[np.float32]:.1e} en `float32` y {umbral[np.float64]:.1e} en
-    `float64`. La forma con $\sin^2$ da $0.5$ con todas sus cifras. Es la misma
-    causa que el piso de redondeo en la derivación numérica: restar valores casi
-    iguales y dividir entre un número pequeño.
+    The direct formula loses digits as $x$ shrinks and reaches $0$ once
+    $\cos x$ rounds to $1$. Just below $1$ the numbers are $\varepsilon/2$
+    apart, so $\cos x\approx1-x^2/2$ rounds to $1$ when $x^2/2<\varepsilon/4$,
+    that is when $x<\sqrt{{\varepsilon/2}}$: {threshold[np.float32]:.1e} in
+    `float32` and {threshold[np.float64]:.1e} in `float64`. The $\sin^2$ form
+    gives $0.5$ to every digit. The same cause sets the rounding floor of
+    [numerical differentiation](../numerical-differentiation/): subtracting
+    nearly equal values and dividing by a small number.
     """
 )
 ```

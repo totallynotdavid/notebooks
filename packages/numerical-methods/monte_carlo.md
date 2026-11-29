@@ -4,146 +4,148 @@ from quire import md, parameter
 from quire import plot as P
 ```
 
-# Integración de Monte Carlo
+# Monte Carlo integration
 
-En física estadística, un observable es un valor esperado sobre un espacio de
-configuraciones $R$ de dimensión alta, $\langle A\rangle = Z^{-1}\int e^{-\beta
-H(R)}A(R)\,dR$. Una malla regular de $n$ nodos por dirección necesita $N=n^d$
-puntos, y una regla de orden $k$ tiene error $\sim N^{-k/d}$: se degrada con la
-dimensión $d$. Monte Carlo tiene error $\sim N^{-1/2}$ en cualquier $d$.
+Monte Carlo integration estimates an integral by averaging the integrand at
+random points. Statistical physics needs it because its observables are expected
+values over a high-dimensional space of configurations $R$, $\langle A\rangle =
+Z^{-1}\int e^{-\beta H(R)}A(R)\,dR$. A regular grid with $n$ nodes per direction
+needs $N=n^d$ points, and a rule of order $k$ has error $\sim N^{-k/d}$, which
+degrades with the dimension $d$. Monte Carlo has error $\sim N^{-1/2}$ in any
+$d$.
 
-Sea $\Omega$ una región de volumen $V_\Omega$ y $X_1,\ldots,X_N$ puntos
-independientes y uniformes en $\Omega$. Entonces
+Let $\Omega$ be a region of volume $V_\Omega$ and $X_1,\ldots,X_N$ independent
+points, uniform in $\Omega$. Then
 
 $$
 \begin{aligned}
 I &= \int_\Omega f(x)\,dx \approx \hat I_N,\\
-\hat I_N &= V_\Omega\,\note{la media muestral de
+\hat I_N &= V_\Omega\,\note{the sample mean of
 $f$}{\frac1N\sum_{i=1}^N f(X_i)},\\
-\sigma_{\hat I} &= V_\Omega\,\note{no depende de la dimensión de
+\sigma_{\hat I} &= V_\Omega\,\note{independent of the dimension of
 $\Omega$}{\frac{1}{\sqrt N}}\sqrt{\operatorname{Var}f(X)},
 \end{aligned}
 $$
 
-y $\operatorname{Var}f(X)$ se estima con la varianza muestral $s_f^2$ (`ddof=1`
-en NumPy). El error estándar $V_\Omega s_f/\sqrt N$ es el error típico de $\hat
-I_N$.
+and $\operatorname{Var}f(X)$ is estimated with the sample variance $s_f^2$
+(`ddof=1` in NumPy). The standard error $V_\Omega s_f/\sqrt N$ is the typical
+error of $\hat I_N$.
 
-## Tres integrales con valor conocido
+## Three integrals with known values
 
-1. $\pi=\displaystyle\iint_{[-1,1]^2}\mathbf 1_{x^2+y^2\le1}\,dx\,dy$, con
+1. $\pi=\displaystyle\iint_{[-1,1]^2}\mathbf 1_{x^2+y^2\le1}\,dx\,dy$, with
    $V_\Omega=4$.
-2. $\pi=\displaystyle\int_0^2\sqrt{4-x^2}\,dx$ (un cuarto de círculo de radio
-   2), con $V_\Omega=2$.
-3. $1=\displaystyle\int_0^1\!\!\int_0^1 9x^2y^2\,dx\,dy$, con $V_\Omega=1$.
+2. $\pi=\displaystyle\int_0^2\sqrt{4-x^2}\,dx$ (a quarter circle of radius 2),
+   with $V_\Omega=2$.
+3. $1=\displaystyle\int_0^1\!\!\int_0^1 9x^2y^2\,dx\,dy$, with $V_\Omega=1$.
 
 ```python
-def muestra_pi(rng, n):
-    puntos = rng.uniform(-1.0, 1.0, size=(n, 2))
-    return 4.0, (np.sum(puntos**2, axis=1) <= 1.0).astype(float)
+def sample_pi(rng, n):
+    points = rng.uniform(-1.0, 1.0, size=(n, 2))
+    return 4.0, (np.sum(points**2, axis=1) <= 1.0).astype(float)
 
 
-def muestra_1d(rng, n):
+def sample_1d(rng, n):
     x = rng.uniform(0.0, 2.0, size=n)
     return 2.0, np.sqrt(4.0 - x**2)
 
 
-def muestra_2d(rng, n):
+def sample_2d(rng, n):
     x, y = rng.uniform(0.0, 1.0, size=(2, n))
     return 1.0, 9.0 * x**2 * y**2
 
 
-problemas = {
-    "π (indicadora)": (muestra_pi, np.pi),
-    "π (1D)": (muestra_1d, np.pi),
-    "integral 2D": (muestra_2d, 1.0),
+problems = {
+    "π (indicator)": (sample_pi, np.pi),
+    "π (1D)": (sample_1d, np.pi),
+    "2D integral": (sample_2d, 1.0),
 }
 
 
-def estimador(muestra, rng, n):
-    """Devuelve la estimación de la integral y su error estándar."""
-    volumen, valores = muestra(rng, n)
-    return volumen * valores.mean(), volumen * valores.std(ddof=1) / np.sqrt(n)
+def estimator(sample, rng, n):
+    """Returns the estimate of the integral and its standard error."""
+    volume, values = sample(rng, n)
+    return volume * values.mean(), volume * values.std(ddof=1) / np.sqrt(n)
 ```
 
 ```python
-N_TABLA = 10_000
-rng_tabla = np.random.default_rng(42)
-filas, cocientes = [], []
-for nombre, (muestra, exacto) in problemas.items():
-    estimacion, se = estimador(muestra, rng_tabla, N_TABLA)
-    cocientes.append(abs(estimacion - exacto) / se)
-    filas.append(
-        f"| {nombre} | {estimacion:.5f} | {exacto:.5f} "
-        f"| {abs(estimacion - exacto):.5f} | {se:.5f} |"
+N_TABLE = 10_000
+rng_table = np.random.default_rng(42)
+rows, ratios = [], []
+for name, (sample, exact) in problems.items():
+    estimate, se = estimator(sample, rng_table, N_TABLE)
+    ratios.append(abs(estimate - exact) / se)
+    rows.append(
+        f"| {name} | {estimate:.5f} | {exact:.5f} "
+        f"| {abs(estimate - exact):.5f} | {se:.5f} |"
     )
 md(
     "\n".join(
         [
-            f"$N={N_TABLA}$, semilla 42.",
+            f"$N={N_TABLE}$, seed 42.",
             "",
-            "| integral | estimación | exacto | error | error estándar |",
+            "| integral | estimate | exact | error | standard error |",
             "|---|---:|---:|---:|---:|",
-            *filas,
+            *rows,
         ]
     )
 )
 ```
 
-La figura sigue la primera integral con los primeros $N$ puntos de una corrida,
-uniformes en el cuadrado, de un color si caen en el círculo y de otro si no. A
-la derecha, $\hat I_N = 4\cdot(\text{fracción dentro})$ oscila al crecer $N$ y
-se acerca a $\pi$ dentro de la banda $\pi\pm2\sigma_{\hat I}$, que se estrecha
-como $N^{-1/2}$.
+The figure follows the first integral with the first $N$ points of one run,
+uniform in the square, in one colour inside the circle and another outside. On
+the right, $\hat I_N = 4\cdot(\text{fraction inside})$ wanders as $N$ grows and
+closes in on $\pi$ within the band $\pi\pm2\sigma_{\hat I}$, which narrows as
+$N^{-1/2}$.
 
 ```python hidden
 N_MAX = 5000
-rng_animacion = np.random.default_rng(3)
-puntos = rng_animacion.uniform(-1.0, 1.0, size=(N_MAX, 2))
-dentro = np.sum(puntos**2, axis=1) <= 1.0
-estimacion_pi = 4.0 * np.cumsum(dentro) / np.arange(1, N_MAX + 1)
-cortes = np.unique(np.round(np.geomspace(10, N_MAX, 90)).astype(int))
-marcas = np.unique(np.round(np.geomspace(10, N_MAX, 400)).astype(int))
-p_dentro = np.pi / 4
-sigma_pi = 4.0 * np.sqrt(p_dentro * (1 - p_dentro) / marcas)
+rng_animation = np.random.default_rng(3)
+points = rng_animation.uniform(-1.0, 1.0, size=(N_MAX, 2))
+inside = np.sum(points**2, axis=1) <= 1.0
+pi_estimate = 4.0 * np.cumsum(inside) / np.arange(1, N_MAX + 1)
+cuts = np.unique(np.round(np.geomspace(10, N_MAX, 90)).astype(int))
+marks = np.unique(np.round(np.geomspace(10, N_MAX, 400)).astype(int))
+p_inside = np.pi / 4
+sigma_pi = 4.0 * np.sqrt(p_inside * (1 - p_inside) / marks)
 
-# El punto j aparece en el primer cuadro cuyo corte lo incluye.
-cuadro_punto = np.searchsorted(cortes, np.arange(N_MAX), side="right")
-cuadro_marca = np.searchsorted(cortes, marcas)
-angulo = np.linspace(0, 2 * np.pi, 200)
+# Point j appears in the first frame whose cut includes it.
+point_frame = np.searchsorted(cuts, np.arange(N_MAX), side="right")
+mark_frame = np.searchsorted(cuts, marks)
+angle = np.linspace(0, 2 * np.pi, 200)
 
-muestras = parameter("N", cortes, value=cortes[len(cortes) // 2])
-estimacion_cortes = estimacion_pi[cortes - 1]
-sigma_cortes = 4.0 * np.sqrt(p_dentro * (1 - p_dentro) / cortes)
+samples = parameter("N", cuts, value=cuts[len(cuts) // 2])
+cut_estimates = pi_estimate[cuts - 1]
+cut_sigma = 4.0 * np.sqrt(p_inside * (1 - p_inside) / cuts)
 md(
     rf"""
-    Arrastra $N$: con $N = {muestras}$ puntos la estimación es
-    {muestras.each(estimacion_cortes):.4f}, a
-    {muestras.each(np.abs(estimacion_cortes - np.pi) / sigma_cortes):.1f}
-    $\sigma_{{\hat I}}$ de $\pi$.
+    Drag $N$. With $N = {samples}$ points the estimate is
+    {samples.each(cut_estimates):.4f}, which is
+    {samples.each(np.abs(cut_estimates - np.pi) / cut_sigma):.1f}
+    $\sigma_{{\hat I}}$ from $\pi$.
     """
 )
 ```
 
 ```python hidden
-def nube(cuales, nombre):
+def cloud(which, name):
     return P.dot(
-        x=puntos[cuales, 0],
-        y=puntos[cuales, 1],
-        since=cuadro_punto[cuales],
+        x=points[which, 0],
+        y=points[which, 1],
+        since=point_frame[which],
         r=1.5,
-        series=nombre,
+        series=name,
         tip=False,
     )
 
 
 P.grid(
     P.figure(
-        nube(dentro, "dentro del círculo"),
-        nube(~dentro, "fuera"),
-        P.line(x=np.cos(angulo), y=np.sin(angulo), stroke="currentColor"),
-        title="Puntos al azar en el cuadrado",
-        frames=muestras,
+        cloud(inside, "inside the circle"),
+        cloud(~inside, "outside"),
+        P.line(x=np.cos(angle), y=np.sin(angle), stroke="currentColor"),
+        title="Random points in the square",
+        frames=samples,
         x={"domain": [-1.05, 1.05], "label": None, "ticks": 5},
         y={"domain": [-1.05, 1.05], "label": None, "ticks": 5},
         aspectRatio=1,
@@ -151,7 +153,7 @@ P.grid(
     ),
     P.figure(
         P.areaY(
-            x=marcas,
+            x=marks,
             y1=np.pi - 2 * sigma_pi,
             y2=np.pi + 2 * sigma_pi,
             fillOpacity=0.25,
@@ -160,21 +162,21 @@ P.grid(
         ),
         P.ruleY([np.pi], strokeDasharray="4 3", strokeOpacity=0.6),
         P.line(
-            x=marcas,
-            y=estimacion_pi[marcas - 1],
-            since=cuadro_marca,
-            series="estimación",
+            x=marks,
+            y=pi_estimate[marks - 1],
+            since=mark_frame,
+            series="estimate",
         ),
         P.dot(
-            x=cortes[:, None],
-            y=estimacion_cortes[:, None],
+            x=cuts[:, None],
+            y=cut_estimates[:, None],
             r=4,
-            series="estimación",
+            series="estimate",
         ),
-        title="4 · fracción dentro",
-        frames=muestras,
+        title="4 · fraction inside",
+        frames=samples,
         x={"type": "log", "domain": [10, 1.25 * N_MAX], "label": "N"},
-        y={"domain": [2.2, 4.1], "label": "estimación"},
+        y={"domain": [2.2, 4.1], "label": "estimate"},
         grid=True,
     ),
 )
@@ -183,83 +185,83 @@ P.grid(
 ```python hidden
 md(
     f"""
-    En la tabla, el error de cada integral es
-    {", ".join(f"{c:.2f}" for c in cocientes)} veces su error estándar. El
-    error de una corrida fluctúa de una corrida a otra; el error estándar da su
-    tamaño típico, no una cota.
+    In the table, the error of each integral is
+    {", ".join(f"{c:.2f}" for c in ratios)} times its standard error. The error
+    of a single run changes from run to run. The standard error gives its
+    typical size, not a bound.
     """
 )
 ```
 
-## Convergencia: error $\sim N^{-1/2}$
+## Convergence: error $\sim N^{-1/2}$
 
-Para ver la ley de potencias hay que promediar esa fluctuación. Repetimos cada
-estimación 200 veces con muestras nuevas, para $N$ entre $10^2$ y $10^5$, y
-graficamos la raíz del error cuadrático medio (RMS) contra $N$. El ajuste de
-$\log(\mathrm{RMS})$ contra $\log N$ da la pendiente.
+The power law shows only once that run-to-run fluctuation is averaged out. Each
+estimate is repeated 200 times with fresh samples, for $N$ from $10^2$ to
+$10^5$, and the root mean square error (RMS) is plotted against $N$. A fit of
+$\log(\mathrm{RMS})$ against $\log N$ gives the slope.
 
 ```python
-TAMANOS = np.unique(np.logspace(2, 5, 7).astype(int))
-REPETICIONES = 200
+SIZES = np.unique(np.logspace(2, 5, 7).astype(int))
+REPEATS = 200
 
-rng_convergencia = np.random.default_rng(2024)
+rng_convergence = np.random.default_rng(2024)
 rms = {}
-error_estandar = {}
-for nombre, (muestra, exacto) in problemas.items():
-    errores_rms, errores_se = [], []
-    for n in TAMANOS:
-        corridas = np.array(
-            [estimador(muestra, rng_convergencia, int(n)) for _ in range(REPETICIONES)]
+standard_error = {}
+for name, (sample, exact) in problems.items():
+    rms_errors, se_errors = [], []
+    for n in SIZES:
+        runs = np.array(
+            [estimator(sample, rng_convergence, int(n)) for _ in range(REPEATS)]
         )
-        errores_rms.append(np.sqrt(np.mean((corridas[:, 0] - exacto) ** 2)))
-        errores_se.append(corridas[:, 1].mean())
-    rms[nombre] = np.array(errores_rms)
-    error_estandar[nombre] = np.array(errores_se)
+        rms_errors.append(np.sqrt(np.mean((runs[:, 0] - exact) ** 2)))
+        se_errors.append(runs[:, 1].mean())
+    rms[name] = np.array(rms_errors)
+    standard_error[name] = np.array(se_errors)
 
-pendientes = {
-    nombre: np.polyfit(np.log(TAMANOS), np.log(valores), 1)[0]
-    for nombre, valores in rms.items()
+slopes = {
+    name: np.polyfit(np.log(SIZES), np.log(values), 1)[0]
+    for name, values in rms.items()
 }
 ```
 
 ```python hidden
-PANELES = [f"{nombre}: pendiente {pendientes[nombre]:.3f}" for nombre in rms]
+PANELS = [f"{name}: slope {slopes[name]:.3f}" for name in rms]
 
 
-def por_panel(series):
-    """Une una serie por problema en un canal, con su panel en fx."""
+def by_panel(series):
+    """Joins one series per problem into one channel, with its panel in fx."""
     return {
-        "x": np.tile(TAMANOS, len(PANELES)),
+        "x": np.tile(SIZES, len(PANELS)),
         "y": np.concatenate(series),
-        "fx": np.repeat(PANELES, len(TAMANOS)),
+        "fx": np.repeat(PANELS, len(SIZES)),
     }
 
 
 P.figure(
     P.line(
-        **por_panel([rms[n] for n in rms]),
+        **by_panel([rms[n] for n in rms]),
         marker="dot",
-        series=f"RMS de {REPETICIONES} corridas",
+        series=f"RMS of {REPEATS} runs",
     ),
     P.line(
-        **por_panel([error_estandar[n] for n in rms]),
+        **by_panel([standard_error[n] for n in rms]),
         strokeDasharray="5 3",
-        series="error estándar",
+        series="standard error",
     ),
     P.line(
-        **por_panel([rms[n][0] * (TAMANOS[0] / TAMANOS) ** 0.5 for n in rms]),
+        **by_panel([rms[n][0] * (SIZES[0] / SIZES) ** 0.5 for n in rms]),
         strokeDasharray="1 3",
         series="N⁻¹ᐟ²",
     ),
     x={"type": "log", "label": "N"},
-    title=f"Error contra N, {REPETICIONES} corridas por punto",
+    title=f"Error against N, {REPEATS} runs per point",
     y={
         "type": "log",
         "label": "error",
         "domain": [1e-3, 0.2],
         "ticks": [1e-3, 1e-2, 1e-1],
     },
-    fx={"domain": PANELES, "label": None},
+    fx={"domain": PANELS, "label": None},
     grid=True,
 )
 ```
@@ -267,20 +269,20 @@ P.figure(
 ```python hidden
 md(
     f"""
-    Las pendientes ajustadas ({", ".join(f"{p:.2f}" for p in pendientes.values())})
-    son cercanas a $-1/2$ en los tres problemas: el exponente no depende de la
-    dimensión (2, 1 y 2 variables) ni del integrando. El error estándar calculado
-    desde una sola muestra coincide con el RMS medido, así que se puede reportar
-    sin repetir la simulación.
+    The fitted slopes ({", ".join(f"{p:.2f}" for p in slopes.values())}) are
+    close to $-1/2$ in all three problems, so the exponent depends neither on
+    the dimension (2, 1 and 2 variables) nor on the integrand. The standard
+    error computed from a single sample matches the measured RMS, so it can be
+    reported without repeating the simulation.
     """
 )
 ```
 
-## Reducción de varianza: muestreo por importancia
+## Variance reduction: importance sampling
 
-Con $N^{-1/2}$ no se puede mejorar la pendiente, pero sí el factor
-$\sqrt{\operatorname{Var}}$. Si se muestrea con una densidad $p(x)$ en lugar de
-la uniforme,
+The $N^{-1/2}$ slope cannot be improved, but the factor
+$\sqrt{\operatorname{Var}}$ can. Sampling from a density $p(x)$ instead of the
+uniform one gives
 
 $$
 \begin{aligned}
@@ -290,84 +292,84 @@ I &= \int f(x)\,dx=\int \frac{f(x)}{p(x)}\,p(x)\,dx\\
 \end{aligned}
 $$
 
-La varianza se anula si $p\propto f$, y crece si $p$ se aparta de $f$ o es menor
-que $f$ donde $f$ es grande. En el caso $f=9x^2y^2$ sobre el cuadrado unitario
-usamos la familia $p_a(x,y)=(a+1)^2x^ay^a$, que se muestrea con la inversa de la
-distribución acumulada, $x=u^{1/(a+1)}$. El caso $a=0$ es el muestreo uniforme.
-El peso es $w=f/p_a=\dfrac{9}{(a+1)^2}(xy)^{2-a}$, y
+The variance vanishes when $p\propto f$, and it grows when $p$ departs from $f$
+or is smaller than $f$ where $f$ is large. For $f=9x^2y^2$ on the unit square
+the family $p_a(x,y)=(a+1)^2x^ay^a$ is sampled by inverting its cumulative
+distribution, $x=u^{1/(a+1)}$. The case $a=0$ is uniform sampling. The weight is
+$w=f/p_a=\dfrac{9}{(a+1)^2}(xy)^{2-a}$, and
 
 $$
 \operatorname{Var}_{p_a}(w)=\frac{81}{(a+1)^2(5-a)^2}-1.
 $$
 
-Esa varianza es 2.24 para $a=0$ y se anula en $a=2$, donde $p_a\propto f$ y el
-peso es constante.
+That variance is 2.24 for $a=0$ and vanishes at $a=2$, where $p_a\propto f$ and
+the weight is constant.
 
 ```python
-def importancia(rng, n, a):
-    """Estimación de la integral 2D con muestras de p_a y su error estándar."""
+def importance(rng, n, a):
+    """Estimate of the 2D integral from samples of p_a, and its standard error."""
     x, y = rng.uniform(size=(2, n)) ** (1.0 / (a + 1.0))
-    pesos = 9.0 / (a + 1.0) ** 2 * (x * y) ** (2.0 - a)
-    return pesos.mean(), pesos.std(ddof=1) / np.sqrt(n)
+    weights = 9.0 / (a + 1.0) ** 2 * (x * y) ** (2.0 - a)
+    return weights.mean(), weights.std(ddof=1) / np.sqrt(n)
 
 
-def varianza_teorica(a):
+def theoretical_variance(a):
     return 81.0 / ((a + 1.0) ** 2 * (5.0 - a) ** 2) - 1.0
 
 
-N_IMPORTANCIA = 10_000
-EXPONENTES = np.array([0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0])
+N_IMPORTANCE = 10_000
+EXPONENTS = np.array([0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0])
 
-rng_importancia = np.random.default_rng(7)
-sigma_medida = np.array(
+rng_importance = np.random.default_rng(7)
+measured_sigma = np.array(
     [
         np.std(
-            [importancia(rng_importancia, N_IMPORTANCIA, a)[0] for _ in range(200)],
+            [importance(rng_importance, N_IMPORTANCE, a)[0] for _ in range(200)],
             ddof=1,
         )
-        for a in EXPONENTES
+        for a in EXPONENTS
     ]
 )
 ```
 
 ```python hidden
-a_fino = np.linspace(0.0, 4.0, 200)
-medidas = sigma_medida > 0
+a_fine = np.linspace(0.0, 4.0, 200)
+measured = measured_sigma > 0
 
 P.figure(
     P.line(
-        x=a_fino,
-        y=np.sqrt(np.maximum(varianza_teorica(a_fino), 1e-12) / N_IMPORTANCIA),
-        series="teoría",
+        x=a_fine,
+        y=np.sqrt(np.maximum(theoretical_variance(a_fine), 1e-12) / N_IMPORTANCE),
+        series="theory",
     ),
     P.dot(
-        x=EXPONENTES[medidas],
-        y=sigma_medida[medidas],
+        x=EXPONENTS[measured],
+        y=measured_sigma[measured],
         r=4,
-        series="desviación de 200 corridas",
+        series="spread of 200 runs",
     ),
-    title="Muestreo por importancia, f = 9x²y²",
-    x={"label": "exponente a de pₐ"},
-    y={"type": "log", "label": f"desviación del estimador, N = {N_IMPORTANCIA}"},
+    title="Importance sampling, f = 9x²y²",
+    x={"label": "exponent a of pₐ"},
+    y={"type": "log", "label": f"spread of the estimator, N = {N_IMPORTANCE}"},
     grid=True,
 )
 ```
 
 ```python hidden
-indice = {float(a): i for i, a in enumerate(EXPONENTES)}
-uniforme = sigma_medida[indice[0.0]]
-lineal = sigma_medida[indice[1.0]]
+index = {float(a): i for i, a in enumerate(EXPONENTS)}
+uniform = measured_sigma[index[0.0]]
+linear = measured_sigma[index[1.0]]
 md(
     rf"""
-    Con muestreo uniforme ($a=0$) la desviación del estimador es {uniforme:.4f}.
-    Con $a=1$ (densidad lineal en cada coordenada) baja a {lineal:.4f}, es decir,
-    {(uniforme / lineal) ** 2:.1f} veces menos varianza con el mismo $N$. Con $a=2$
-    el peso es constante y la desviación es cero salvo error de redondeo. Más allá
-    de $a=2$ la varianza vuelve a subir, porque $p_a$ cae más rápido que $f$ cerca
-    de $x=0$. Este caso se eligió porque se conoce $p\propto f$; en un problema real
-    $f$ no se conoce de antemano, y el esfuerzo se va en encontrar una $p$ que lo
-    aproxime y se pueda muestrear. Esa es la idea detrás de Metropolis cuando $p$
-    es el factor de Boltzmann.
+    With uniform sampling ($a=0$) the standard deviation of the estimator is
+    {uniform:.4f}. With $a=1$ (a linear density in each coordinate) it drops to
+    {linear:.4f}, that is {(uniform / linear) ** 2:.1f} times less variance for
+    the same $N$. At $a=2$ the weight is constant and the deviation is zero up
+    to rounding. Past $a=2$ the variance rises again, because $p_a$ falls faster
+    than $f$ near $x=0$. This case was chosen because $p\propto f$ is known. In
+    a real problem $f$ is not known in advance, and the work goes into finding
+    a $p$ that approximates it and can be sampled. Metropolis applies the same
+    idea with $p$ set to the Boltzmann factor.
     """
 )
 ```
