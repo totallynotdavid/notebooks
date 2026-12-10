@@ -93,15 +93,25 @@ function slider(element: HTMLElement, p: number, page: PageParameters) {
   const last = spec.labels.length - 1;
   const step = Math.min(MAX_STEP, Math.max(MIN_STEP, DRAG_WIDTH / last));
   element.classList.add("qv--input");
-  element.tabIndex = 0;
-  element.setAttribute("role", "slider");
-  element.setAttribute("aria-label", spec.name);
-  element.setAttribute("aria-valuemin", "0");
-  element.setAttribute("aria-valuemax", String(last));
+
+  // KaTeX hides `.katex-html` from screen readers; keep keyboard focus and
+  // ARIA slider attributes on its non-hidden `.katex` wrapper.
+  const hidden = element.closest('[aria-hidden="true"]');
+  const focusTarget =
+    hidden?.parentElement instanceof HTMLElement
+      ? hidden.parentElement
+      : element;
+  if (!focusTarget.hasAttribute("role")) {
+    focusTarget.tabIndex = 0;
+    focusTarget.setAttribute("role", "slider");
+    focusTarget.setAttribute("aria-label", spec.name);
+    focusTarget.setAttribute("aria-valuemin", "0");
+    focusTarget.setAttribute("aria-valuemax", String(last));
+  }
 
   $effect(() => {
-    element.setAttribute("aria-valuenow", String(page.current[p]));
-    element.setAttribute("aria-valuetext", spec.labels[page.current[p]]);
+    focusTarget.setAttribute("aria-valuenow", String(page.current[p]));
+    focusTarget.setAttribute("aria-valuetext", spec.labels[page.current[p]]);
   });
 
   $effect(() => {
@@ -116,7 +126,7 @@ function slider(element: HTMLElement, p: number, page: PageParameters) {
         // Keeps the browser from selecting text while the pointer moves.
         event.preventDefault();
         element.setPointerCapture(event.pointerId);
-        element.focus({ preventScroll: true });
+        focusTarget.focus({ preventScroll: true });
         from = page.current[p];
         x = event.clientX;
         page.hold(p);
@@ -133,7 +143,7 @@ function slider(element: HTMLElement, p: number, page: PageParameters) {
     );
     for (const type of ["pointerup", "pointercancel"])
       element.addEventListener(type, () => page.release(p), options);
-    element.addEventListener(
+    focusTarget.addEventListener(
       "keydown",
       (event) => {
         const page_step = Math.max(1, Math.round(last / 10));

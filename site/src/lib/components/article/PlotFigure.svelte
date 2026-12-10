@@ -68,17 +68,25 @@
 		top: 0;
 		right: 0;
 		z-index: 1;
-		padding: 0.25rem 0.5rem;
+		min-height: 2rem;
+		padding: var(--space-1) var(--space-2);
 		background: var(--page);
 		border: 1px solid var(--content-secondary);
-		border-radius: var(--radius);
+		border-radius: var(--radius-sm);
 		color: var(--content);
-		font: var(--text-label) var(--font-mono);
+		font: var(--font-weight-regular) var(--text-sm) var(--font-mono);
 		cursor: pointer;
-		transition: background 150ms ease-out;
+		transition:
+			background-color var(--duration-fast) var(--ease-out),
+			transform var(--duration-fast) var(--ease-out);
 	}
-	.plot__reset:hover {
-		background: var(--code-bg);
+	@media (hover: hover) and (pointer: fine) {
+		.plot__reset:hover {
+			background: var(--code-bg);
+		}
+	}
+	.plot__reset:active {
+		transform: scale(0.97);
 	}
 	.plot__reset:focus-visible {
 		outline: 2px solid var(--accent);
@@ -90,8 +98,8 @@
 		margin: 0 auto;
 	}
 	.plot__canvas :global(h2) {
-		margin: 0 0 0.75rem;
-		font-size: var(--text-body);
+		margin: 0 0 var(--space-3);
+		font-size: var(--text-base);
 		line-height: 1.4;
 		text-wrap: balance;
 	}
@@ -107,6 +115,15 @@
 	/* Plot styles its legend apart from the chart, in a system font. */
 	.plot__canvas :global([class*='-swatches']) {
 		font-family: var(--font-mono);
-		font-size: 12px;
+		font-size: var(--text-xs);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.plot__reset {
+			transition: none;
+		}
+		.plot__reset:active {
+			transform: none;
+		}
 	}
 </style>

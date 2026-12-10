@@ -24,20 +24,32 @@
 	.toggle {
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
-		padding: 0.35rem 0.7rem;
+		justify-content: center;
+		min-width: 2rem;
+		min-height: 2rem;
+		gap: var(--space-2);
+		padding: var(--space-1) var(--space-3);
 		background: transparent;
 		border: 1px solid var(--line);
-		border-radius: var(--radius);
+		border-radius: var(--radius-sm);
 		color: var(--content);
-		font: var(--text-label) var(--font-mono);
+		font: var(--font-weight-regular) var(--text-sm) var(--font-mono);
 		white-space: nowrap;
 		cursor: pointer;
-		transition: background 150ms ease-out;
+		transition:
+			background-color var(--duration-fast) var(--ease-out),
+			border-color var(--duration-fast) var(--ease-out),
+			transform var(--duration-fast) var(--ease-out);
 	}
-	.toggle:hover,
+	@media (hover: hover) and (pointer: fine) {
+		.toggle:hover {
+			background: var(--code-bg);
+			border-color: var(--line-hover);
+		}
+	}
 	.toggle--on {
 		background: var(--code-bg);
+		border-color: var(--accent-border);
 	}
 	.toggle:active {
 		transform: scale(0.97);
@@ -49,7 +61,7 @@
 	/* A phone keeps the header's width for the topic name; the label stays for screen readers. */
 	@media (max-width: 640px) {
 		.toggle {
-			padding: 0.45rem;
+			padding: var(--space-2);
 		}
 		.toggle__label {
 			position: absolute;
@@ -68,5 +80,14 @@
 		stroke-width: 1.5;
 		stroke-linecap: round;
 		stroke-linejoin: round;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.toggle {
+			transition: none;
+		}
+		.toggle:active {
+			transform: none;
+		}
 	}
 </style>

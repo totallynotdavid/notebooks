@@ -12,8 +12,8 @@
 	</div>
 
 	<div class="cards">
-		{#each topic.notebooks as notebook (notebook.slug)}
-			<NotebookCard {notebook} />
+		{#each topic.notebooks as notebook, i (notebook.slug)}
+			<NotebookCard {notebook} index={i + 1} />
 		{/each}
 	</div>
 </section>
@@ -26,10 +26,10 @@
 	.topic__head {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
-		padding-bottom: 0.6rem;
-		border-bottom: 2px solid var(--content);
-		margin-bottom: 1.75rem;
+		gap: var(--space-2);
+		padding-bottom: var(--space-4);
+		border-bottom: 1px solid var(--line);
+		margin-bottom: var(--space-6);
 	}
 	.topic__title {
 		margin: 0;
@@ -40,8 +40,13 @@
 		color: var(--content-secondary);
 	}
 	.cards {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1.25rem;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+		gap: var(--space-6);
+	}
+	@media (max-width: 640px) {
+		.cards {
+			gap: var(--space-4);
+		}
 	}
 </style>

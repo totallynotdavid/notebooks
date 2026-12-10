@@ -69,9 +69,9 @@
 		<Controls {filters} {topics} onchange={update} />
 	</Navbar>
 
-	<h1 class="sr-only">{site.title}</h1>
-
 	<main class="main">
+		<h1 class="page-title">{site.title}</h1>
+
 		{#if filtered.length === 0}
 			<div class="empty">
 				<p class="empty__message">No article matches these filters.</p>
@@ -108,46 +108,81 @@
 		width: 100%;
 		max-width: var(--layout-width);
 		margin: 0 auto;
-		padding: 2.5rem var(--gutter) var(--gutter);
+		padding: var(--space-10) var(--gutter) var(--space-12);
+	}
+
+	.page-title {
+		margin: 0 0 var(--space-10);
 	}
 
 	.topics {
 		display: flex;
 		flex-direction: column;
-		gap: 3.5rem;
+		gap: var(--space-12);
+	}
+
+	@media (max-width: 640px) {
+		.main {
+			padding-top: var(--space-8);
+		}
+
+		.page-title {
+			margin-bottom: var(--space-8);
+		}
+
+		.topics {
+			gap: var(--space-10);
+		}
 	}
 
 	.empty {
-		padding: 4rem 1rem;
+		padding: var(--space-16) var(--space-4);
 		text-align: center;
 	}
 
 	.empty__message {
-		margin: 0 0 1rem 0;
+		margin: 0 0 var(--space-4) 0;
 		font-family: var(--font-mono);
 		color: var(--content-secondary);
 	}
 
 	.empty__reset {
-		padding: 0.5rem 1rem;
+		min-height: 2.5rem;
+		padding: var(--space-2) var(--space-4);
 		background: transparent;
 		border: 1px solid var(--content);
-		border-radius: var(--radius);
-		font: 500 var(--text-label) var(--font-mono);
+		border-radius: var(--radius-sm);
+		font: var(--font-weight-regular) var(--text-sm) var(--font-mono);
 		color: var(--content);
 		cursor: pointer;
 		transition:
-			background 150ms ease-out,
-			color 150ms ease-out;
+			background-color var(--duration-fast) var(--ease-out),
+			color var(--duration-fast) var(--ease-out),
+			transform var(--duration-fast) var(--ease-out);
 	}
 
-	.empty__reset:hover {
-		background: var(--content);
-		color: var(--page);
+	@media (hover: hover) and (pointer: fine) {
+		.empty__reset:hover {
+			background: var(--content);
+			color: var(--page);
+		}
+	}
+
+	.empty__reset:active {
+		transform: scale(0.97);
 	}
 
 	.empty__reset:focus-visible {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.empty__reset {
+			transition: none;
+		}
+		.empty__reset:active {
+			transform: none;
+		}
 	}
 </style>

@@ -47,9 +47,9 @@
 		display: grid;
 		place-items: center;
 		margin: var(--figure-margin);
-		border-radius: var(--radius);
+		border-radius: var(--radius-sm);
 		background: var(--code-bg);
 		color: var(--content-secondary);
-		font-size: var(--text-label);
+		font-size: var(--text-sm);
 	}
 </style>

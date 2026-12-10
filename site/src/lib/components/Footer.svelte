@@ -28,44 +28,57 @@
 
 <style>
 	.footer {
-		padding: 3.5rem 0 calc(3rem + env(safe-area-inset-bottom));
+		padding: var(--space-12) 0 calc(var(--space-12) + env(safe-area-inset-bottom));
 		background: var(--deemphasized);
+		border-top: 1px solid var(--line);
 		color: var(--content-secondary);
-		font: var(--text-label) / 1.6 var(--font-base);
+		font: var(--font-weight-regular) var(--text-sm) / 1.5 var(--font-base);
 	}
 	.footer__inner {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		gap: 2.5rem 3rem;
+		gap: var(--space-8) var(--space-12);
 		max-width: var(--layout-width);
 		margin: 0 auto;
 		padding: 0 var(--gutter);
 	}
 	.footer__heading {
-		margin: 0 0 1rem;
+		margin: 0 0 var(--space-3);
 		color: var(--content-secondary);
-		font: 500 0.75rem var(--font-mono);
+		font: var(--font-weight-regular) var(--text-xs) / 1.4 var(--font-mono);
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
 	}
 	.footer__column ul {
 		display: grid;
-		gap: 0.6rem;
+		gap: 0;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 	.footer__column a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2rem;
+		padding-block: var(--space-1);
 		color: var(--content);
-		transition: color 150ms ease-out;
+		transition: color var(--duration-fast) var(--ease-out);
 	}
-	.footer__column a:hover {
-		color: var(--accent);
+	@media (hover: hover) and (pointer: fine) {
+		.footer__column a:hover {
+			color: var(--accent);
+		}
 	}
 
 	@media (min-width: 768px) {
 		.footer__inner {
 			grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.footer__column a {
+			transition: none;
 		}
 	}
 </style>

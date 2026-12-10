@@ -63,7 +63,7 @@ export function renderPlot(
   }
   if (zoom.x) options.x = zoomed(options.x, zoom.x);
   if (zoom.y) options.y = zoomed(options.y, zoom.y);
-  if (zoom.x || zoom.y) options.clip = true;
+  options.clip = true;
   if (palette.length > 0 && usesCategoricalColor(spec)) {
     // Named series need a key; a figure with none keeps the legend off.
     const legend = spec.marks.some((mark) => mark.series !== undefined);
@@ -75,7 +75,7 @@ export function renderPlot(
       ...(options.color as object),
     };
   }
-  return Plot.plot({
+  const chart = Plot.plot({
     ...options,
     // A figure's own width caps the column width: a square raster would
     // otherwise grow taller than the screen.
@@ -90,10 +90,16 @@ export function renderPlot(
       background: "transparent",
       color: "var(--content)",
       fontFamily: "var(--font-mono)",
-      fontSize: "12px",
+      fontSize: "var(--text-xs)",
       overflow: "visible",
     },
   });
+  // Observable Plot puts aria-label on generic <g> wrappers (gridlines/axes),
+  // which triggers axe aria-prohibited-attr when no ARIA role is present.
+  for (const g of chart.querySelectorAll("g[aria-label]:not([role])")) {
+    g.removeAttribute("aria-label");
+  }
+  return chart;
 }
 
 function isGhosted(mark: MarkSpec): boolean {

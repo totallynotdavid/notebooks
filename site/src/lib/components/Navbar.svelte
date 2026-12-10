@@ -32,7 +32,7 @@
 	.topbar {
 		position: sticky;
 		top: 0;
-		z-index: 200;
+		z-index: var(--z-topbar);
 		background: var(--surface);
 		border-bottom: 1px solid var(--line);
 	}
@@ -40,44 +40,51 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.75rem 1.25rem;
+		gap: var(--space-3) var(--space-6);
 		min-height: var(--navbar-height);
 		max-width: var(--layout-width);
 		margin: 0 auto;
-		padding: 0.7rem var(--gutter);
+		padding: var(--space-3) var(--gutter);
 	}
 	.topbar__trail {
 		display: flex;
 		align-items: center;
-		gap: 0.875rem;
+		gap: var(--space-3);
 		min-width: 0;
 		margin: 0;
 	}
 	.topbar__brand {
-		display: flex;
+		display: inline-flex;
 		flex-shrink: 0;
 		align-items: center;
-		gap: 0.5rem;
-		font-size: 1rem;
-		font-weight: 700;
+		min-width: 2rem;
+		min-height: 2rem;
+		gap: var(--space-2);
+		font-size: var(--text-base);
+		font-weight: var(--font-weight-strong);
 		color: var(--content);
 	}
 	/* The section shares the brand's size and family and differs only in
 	   weight and colour, so the bar reads as one line of the same type. */
 	.topbar__section {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2rem;
 		overflow: hidden;
-		padding-left: 0.875rem;
+		padding-left: var(--space-3);
 		border-left: 1px solid var(--line);
-		font-size: 1rem;
-		line-height: 1.5rem;
+		font-size: var(--text-base);
+		line-height: 1.5;
 		color: var(--content-secondary);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.topbar__brand:hover .topbar__name,
-	.topbar__section:hover {
-		color: var(--content);
-		text-decoration: underline;
+	@media (hover: hover) and (pointer: fine) {
+		.topbar__brand:hover .topbar__name,
+		.topbar__section:hover {
+			color: var(--content);
+			text-decoration: underline;
+		}
 	}
 	.topbar__controls {
 		flex: 0 1 auto;
@@ -102,6 +109,9 @@
 			flex-shrink: 0;
 		}
 		/* On an article the mark alone links home, leaving the row to the section. */
+		.topbar__inner:not(.topbar__inner--wrap) .topbar__brand {
+			justify-content: center;
+		}
 		.topbar__inner:not(.topbar__inner--wrap) .topbar__name {
 			display: none;
 		}
