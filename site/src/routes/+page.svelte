@@ -70,8 +70,6 @@
 	</Navbar>
 
 	<main class="main">
-		<h1 class="page-title">{site.title}</h1>
-
 		{#if filtered.length === 0}
 			<div class="empty">
 				<p class="empty__message">No article matches these filters.</p>
@@ -108,30 +106,22 @@
 		width: 100%;
 		max-width: var(--layout-width);
 		margin: 0 auto;
-		padding: var(--space-10) var(--gutter) var(--space-12);
-	}
-
-	.page-title {
-		margin: 0 0 var(--space-10);
+		padding: var(--space-10) var(--gutter) var(--space-16);
 	}
 
 	.topics {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-12);
+		gap: var(--space-16);
 	}
 
 	@media (max-width: 640px) {
 		.main {
-			padding-top: var(--space-8);
-		}
-
-		.page-title {
-			margin-bottom: var(--space-8);
+			padding: var(--space-8) var(--gutter) var(--space-12);
 		}
 
 		.topics {
-			gap: var(--space-10);
+			gap: var(--space-12);
 		}
 	}
 

@@ -240,7 +240,7 @@
     background: var(--code-bg);
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
-    padding: 0 var(--space-1);
+    padding: 0.1em 0.3em;
   }
 
   [id] {

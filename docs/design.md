@@ -39,7 +39,7 @@ plum-tinted neutral surfaces.
 | Article body        | `--text-prose` | `--font-weight-regular` |
 | UI body, inputs     | `--text-base`  | `--font-weight-regular` |
 | Code, tables, meta  | `--text-sm`    | `--font-weight-regular` |
-| Indices, ticks      | `--text-xs`    | `--font-weight-regular` |
+| Plot ticks, labels  | `--text-xs`    | `--font-weight-regular` |
 
 ## Layout
 

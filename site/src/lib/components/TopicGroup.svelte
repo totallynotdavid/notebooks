@@ -12,8 +12,8 @@
 	</div>
 
 	<div class="cards">
-		{#each topic.notebooks as notebook, i (notebook.slug)}
-			<NotebookCard {notebook} index={i + 1} />
+		{#each topic.notebooks as notebook (notebook.slug)}
+			<NotebookCard {notebook} />
 		{/each}
 	</div>
 </section>
@@ -42,11 +42,6 @@
 	.cards {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-		gap: var(--space-6);
-	}
-	@media (max-width: 640px) {
-		.cards {
-			gap: var(--space-4);
-		}
+		gap: var(--space-4);
 	}
 </style>

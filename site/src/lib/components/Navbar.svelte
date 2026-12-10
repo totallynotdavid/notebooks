@@ -13,15 +13,22 @@
 
 <header class="topbar">
 	<div class="topbar__inner" class:topbar__inner--wrap={!section}>
-		<p class="topbar__trail">
-			<a class="topbar__brand" href={resolve('/')} aria-label={title}>
-				<Mark />
-				<span class="topbar__name">{title}</span>
-			</a>
-			{#if section}
+		{#if section}
+			<p class="topbar__trail">
+				<a class="topbar__brand" href={resolve('/')} aria-label={title}>
+					<Mark />
+					<span class="topbar__name">{title}</span>
+				</a>
 				<a class="topbar__section" href={section.href}>{section.title}</a>
-			{/if}
-		</p>
+			</p>
+		{:else}
+			<h1 class="topbar__trail">
+				<a class="topbar__brand" href={resolve('/')} aria-label={title}>
+					<Mark />
+					<span class="topbar__name">{title}</span>
+				</a>
+			</h1>
+		{/if}
 		{#if children}
 			<div class="topbar__controls">{@render children()}</div>
 		{/if}
@@ -52,6 +59,9 @@
 		gap: var(--space-3);
 		min-width: 0;
 		margin: 0;
+		font-size: var(--text-base);
+		font-weight: var(--font-weight-regular);
+		line-height: 1.5;
 	}
 	.topbar__brand {
 		display: inline-flex;

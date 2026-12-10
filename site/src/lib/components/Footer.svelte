@@ -43,7 +43,7 @@
 		padding: 0 var(--gutter);
 	}
 	.footer__heading {
-		margin: 0 0 var(--space-3);
+		margin: 0 0 var(--space-2);
 		color: var(--content-secondary);
 		font: var(--font-weight-regular) var(--text-xs) / 1.4 var(--font-mono);
 		letter-spacing: 0.06em;
@@ -59,7 +59,7 @@
 	.footer__column a {
 		display: inline-flex;
 		align-items: center;
-		min-height: 2rem;
+		min-height: 1.75rem;
 		padding-block: var(--space-1);
 		color: var(--content);
 		transition: color var(--duration-fast) var(--ease-out);
