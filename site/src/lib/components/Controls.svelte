@@ -50,7 +50,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;
-		gap: 0.6rem 0.75rem;
+		gap: var(--space-3);
 	}
 	.controls__field {
 		display: flex;
@@ -82,17 +82,17 @@
 	}
 	.controls__input {
 		width: 100%;
-		min-height: 2.5rem;
-		padding: 0.5rem 0.7rem;
+		min-height: 2.75rem;
+		padding: var(--space-2) var(--space-3);
 		background: var(--page);
 		border: 1px solid var(--field-border);
-		border-radius: var(--radius);
-		font: 400 var(--text-body)/1.4 var(--font-base);
+		border-radius: var(--radius-sm);
+		font: var(--font-weight-regular) var(--text-base) / 1.4 var(--font-base);
 		color: var(--content);
 		accent-color: var(--accent);
 	}
 	.controls__field--search .controls__input {
-		padding-right: 2rem;
+		padding-right: var(--space-8);
 	}
 	.controls__input::placeholder {
 		color: var(--content-secondary);
@@ -106,35 +106,35 @@
 		max-width: 16rem;
 		overflow: hidden;
 		font-family: var(--font-mono);
-		font-size: var(--text-label);
+		font-size: var(--text-base);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		cursor: pointer;
 	}
+	@media (min-width: 1024px) {
+		.controls__select {
+			font-size: var(--text-sm);
+		}
+	}
 	.controls__hint {
 		position: absolute;
 		top: 50%;
-		right: 0.55rem;
+		right: var(--space-2);
 		transform: translateY(-50%);
-		padding: 0.05rem 0.35rem;
-		font: 500 0.75rem var(--font-mono);
+		padding: 0 var(--space-1);
+		font: var(--font-weight-regular) var(--text-xs) / 1.4 var(--font-mono);
 		color: var(--content-secondary);
 		background: var(--page);
 		border: 1px solid var(--field-border);
-		border-radius: var(--radius);
+		border-radius: var(--radius-sm);
 		pointer-events: none;
-		transition: opacity 150ms ease-out;
+		transition: opacity var(--duration-fast) var(--ease-out);
 	}
 	.controls__input:focus + .controls__hint,
 	.controls__input:not(:placeholder-shown) + .controls__hint {
 		opacity: 0;
 	}
 
-	@media (pointer: coarse) {
-		.controls__input {
-			min-height: 44px;
-		}
-	}
 	@media (prefers-reduced-motion: reduce) {
 		.controls__hint {
 			transition: none;

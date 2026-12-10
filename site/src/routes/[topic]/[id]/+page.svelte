@@ -97,7 +97,7 @@
 		--content-width: 40rem;
 		--wide-width: 64rem;
 		/* Grid items keep both margins, so the top adds to the paragraph's 1rem. */
-		--figure-margin: 1.5rem 0 2.5rem;
+		--figure-margin: var(--space-6) 0 var(--space-10);
 
 		display: grid;
 		grid-template-columns:
@@ -106,7 +106,7 @@
 			[content-start] min(var(--content-width), 100% - 2 * var(--gutter))
 			[content-end] minmax(0, calc((var(--wide-width) - var(--content-width)) / 2))
 			[wide-end] minmax(var(--gutter), 1fr) [full-end];
-		padding: 2.5rem 0 4rem;
+		padding: var(--space-10) 0 var(--space-16);
 	}
 	.article > :global(*) {
 		grid-column: content;
@@ -117,30 +117,40 @@
 	.end {
 		display: flex;
 		flex-direction: column;
-		gap: 1.5rem;
-		margin-top: 2.5rem;
+		gap: var(--space-6);
+		margin-top: var(--space-10);
 	}
 	.pager {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-		gap: 1rem;
+		gap: var(--space-4);
 	}
 	.pager__link {
 		display: flex;
 		flex-direction: column;
-		gap: 0.25rem;
-		padding: 1rem 1.1rem;
-		border: 2px solid var(--card-border);
-		background: var(--deemphasized);
+		gap: var(--space-1);
+		padding: var(--space-4);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-md);
+		background: var(--surface-2);
 		color: var(--content);
-		transition: border-color 150ms ease-out;
+		transition:
+			background-color var(--duration-fast) var(--ease-out),
+			border-color var(--duration-fast) var(--ease-out);
 	}
-	.pager__link:hover {
-		border-color: var(--content);
-		text-decoration: none;
+	@media (hover: hover) and (pointer: fine) {
+		.pager__link:hover {
+			background: var(--surface-hover);
+			border-color: var(--accent-border);
+			text-decoration: none;
+		}
+		.pager__link:hover .pager__title {
+			color: var(--accent);
+		}
 	}
-	.pager__link:hover .pager__title {
-		color: var(--accent);
+	.pager__link:active {
+		background: var(--surface-active);
+		border-color: var(--accent);
 	}
 	.pager__link--next {
 		grid-column: -2;
@@ -148,21 +158,33 @@
 	}
 	.pager__label {
 		font-family: var(--font-mono);
-		font-size: var(--text-label);
+		font-size: var(--text-sm);
 		color: var(--content-secondary);
 	}
 	.pager__title {
-		font-weight: 700;
+		font-weight: var(--font-weight-strong);
 		line-height: 1.3;
+		transition: color var(--duration-fast) var(--ease-out);
 	}
 	.source {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.5rem 1.5rem;
-		padding-top: 1.25rem;
+		gap: var(--space-2) var(--space-6);
+		padding-top: var(--space-4);
 		border-top: 1px solid var(--line);
 		font-family: var(--font-mono);
-		font-size: var(--text-label);
+		font-size: var(--text-sm);
+	}
+	.source a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2rem;
 	}
 
+	@media (prefers-reduced-motion: reduce) {
+		.pager__link,
+		.pager__title {
+			transition: none;
+		}
+	}
 </style>

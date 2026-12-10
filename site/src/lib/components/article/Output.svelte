@@ -46,13 +46,13 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-		gap: 2rem;
+		gap: var(--space-8);
 	}
 	.text {
 		overflow-x: auto;
-		padding: 0.75rem 1rem;
+		padding: var(--space-3) var(--space-4);
 		background: var(--code-bg);
-		border-radius: var(--radius);
-		font: var(--text-label) / 1.5 var(--font-mono);
+		border-radius: var(--radius-sm);
+		font: var(--font-weight-regular) var(--text-sm) / 1.5 var(--font-mono);
 	}
 </style>

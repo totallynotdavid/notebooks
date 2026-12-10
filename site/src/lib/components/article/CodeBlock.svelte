@@ -7,7 +7,7 @@
 
 <style>
 	.code {
-		margin: 0 0 1.5rem;
+		margin: 0 0 var(--space-6);
 	}
 	/* Code shows only when the reader turns it on; see lib/article/code.ts. */
 	:global(html:not([data-code])) .code {
@@ -16,10 +16,10 @@
 	.code :global(pre) {
 		overflow-x: auto;
 		margin: 0;
-		padding: 0.9rem 1rem;
-		background: var(--code-bg) !important;
-		border-radius: var(--radius);
-		font: 0.85rem / 1.55 var(--font-mono);
+		padding: var(--space-3) var(--space-4);
+		background: var(--code-bg);
+		border-radius: var(--radius-sm);
+		font: var(--font-weight-regular) var(--text-sm) / 1.55 var(--font-mono);
 	}
 	.code :global(.shiki span) {
 		color: var(--shiki-light);
