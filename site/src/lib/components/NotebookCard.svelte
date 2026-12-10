@@ -2,14 +2,12 @@
 	import { resolve } from '$app/paths';
 	import type { Notebook } from '#lib/catalog.generated.js';
 
-	let { notebook, index }: { notebook: Notebook; index: number } = $props();
+	let { notebook }: { notebook: Notebook } = $props();
 
 	const [topic, id] = $derived(notebook.slug.split('/'));
-	const ordinal = $derived(String(index).padStart(2, '0'));
 </script>
 
 <a class="card" href={resolve('/[topic]/[id]', { topic, id })}>
-	<span class="card__index" aria-hidden="true">{ordinal}</span>
 	<h3 class="card__title">{notebook.title}</h3>
 	<p class="card__summary">{notebook.summary}</p>
 </a>
@@ -48,13 +46,6 @@
 		outline-offset: 2px;
 	}
 	.card:visited {
-		color: var(--content-secondary);
-	}
-	.card__index {
-		font-family: var(--font-mono);
-		font-size: var(--text-xs);
-		line-height: 1.3;
-		font-variant-numeric: tabular-nums;
 		color: var(--content-secondary);
 	}
 	.card__title {

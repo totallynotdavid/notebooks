@@ -50,6 +50,7 @@
 	}
 	.text {
 		overflow-x: auto;
+		margin: var(--space-2) 0 var(--space-6);
 		padding: var(--space-3) var(--space-4);
 		background: var(--code-bg);
 		border-radius: var(--radius-sm);

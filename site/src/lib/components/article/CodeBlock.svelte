@@ -7,7 +7,7 @@
 
 <style>
 	.code {
-		margin: 0 0 var(--space-6);
+		margin: var(--space-2) 0 var(--space-4);
 	}
 	/* Code shows only when the reader turns it on; see lib/article/code.ts. */
 	:global(html:not([data-code])) .code {

@@ -35,6 +35,20 @@
     text-wrap: balance;
   }
 
+  /* `.article` is a grid so margins do not collapse across adjacent blocks. */
+  .article .prose > :is(table, .formula, .katex-block, pre):first-child {
+    margin-top: var(--space-2);
+  }
+  .article .prose:not(:first-child) > h2:first-child {
+    margin-top: var(--space-12);
+  }
+  .article :is(figure, .placeholder) + .prose > h2:first-child {
+    margin-top: var(--space-6);
+  }
+  .article .prose:not(:first-child) > h3:first-child {
+    margin-top: var(--space-6);
+  }
+
   /* Tailwind's preflight removes list markers. */
   .article .prose ul,
   .article .prose ol {
@@ -180,6 +194,12 @@
     .article .prose h2 {
       margin-top: var(--space-12);
       font-size: var(--text-lg);
+    }
+    .article .prose:not(:first-child) > h2:first-child {
+      margin-top: var(--space-8);
+    }
+    .article :is(figure, .placeholder) + .prose > h2:first-child {
+      margin-top: var(--space-2);
     }
     .article .prose .katex-display,
     .article .prose table {
